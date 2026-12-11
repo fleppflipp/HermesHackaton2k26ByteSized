@@ -1,0 +1,25 @@
+import { z } from "zod";
+
+const environmentSchema = z.object({
+  MONGO_URI: z
+    .string()
+    .trim()
+    .regex(/^mongodb(?:\+srv)?:\/\/\S+$/, "Expected a MongoDB connection URI"),
+  HOST: z.string().trim().min(1).default("0.0.0.0"),
+  PORT: z.string().regex(/^\d+$/).transform(Number).pipe(z.int().min(1).max(65535)).prefault("8080"),
+  NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+  LOG_LEVEL: z.enum(["trace", "debug", "info", "warn", "error", "fatal", "silent"]).default("info"),
+});
+
+export type Environment = z.infer<typeof environmentSchema>;
+
+export function readEnvironment(): Environment {
+  const result = environmentSchema.safeParse(process.env);
+
+  if (!result.success) {
+    const issues = result.error.issues.map(({ path, message }) => `${path.join(".")}: ${message}`);
+    throw new Error(`Invalid environment configuration: ${issues.join(", ")}`);
+  }
+
+  return result.data;
+}

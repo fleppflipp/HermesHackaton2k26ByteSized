@@ -24,3 +24,18 @@ Every group configures its settings and rules however it wants.
 **Group statistics:** in a group you can view statistics about the members: how much screen time they have, in which apps, and how many tasks they completed.
 
 **Solo mode:** used alone, you can still set your own account-level rules. The AI reviews whether a task was completed and approves or rejects it. In this case rules are set at the account level, not on a group.
+
+## Run the backend locally
+
+Use Node.js 24 and a running MongoDB instance. From the repository root, install the backend dependencies and copy the example environment file.
+
+```sh
+cd backend
+npm ci
+cp .env.example .env
+npm run dev
+```
+
+On PowerShell, use `Copy-Item .env.example .env` to copy the file. Set `MONGO_URI` in `.env` if MongoDB uses a different address. The server starts listening after it connects to MongoDB.
+
+`GET http://localhost:8080/api/health` returns `{"status":"ok"}` while the server is running. Run `npm run check` in `backend/` to lint, type-check, and build. Run `npm start` to start the compiled server. Set `NODE_ENV=production` when running with an `npm ci --omit=dev` installation.
