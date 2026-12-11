@@ -1,0 +1,2 @@
+# HermesHackaton2k26ByteSized
+HermesHackaton2k26ByteSized application
