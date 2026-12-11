@@ -39,3 +39,8 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# local Expo module build artifacts
+modules/*/android/.gradle/
+modules/*/android/build/
+modules/*/android/.cxx/
