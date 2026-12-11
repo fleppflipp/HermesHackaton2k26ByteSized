@@ -15,3 +15,33 @@ The root `README.md` defines the Digital Wellbeing app's product scope. The Expr
 - Require proof for each task completion. Supported proof includes video, screen recordings, screenshots, and step counts. AI reviews the proof by default. Groups can also require a configurable number of member approvals before completion counts toward earned screen time.
 - Keep personal tasks and rules scoped to the user's account in solo mode. Keep group rules, reviews, and statistics scoped to members of the relevant group. Apply location rules only to the members selected for that rule. Evaluate togetherness rules within the group when members are in the same place.
 - Preserve each rule's configured behavior. Blocking is enforced by the mobile application. Logging rules record qualifying usage for group statistics. Apply these rules within the affected account or group.
+
+## Agent setup (run once after pulling)
+
+### Expo skills
+Use these Expo skills for work in `application/`: `expo-overview` (start here; routes to the others), `expo-native-ui` (native-looking screens), `expo-design-system` (shared theme tokens and components), `expo-router` (navigation, tabs, sheets), `expo-data-fetching` (calls to the backend), `expo-animation` (motion and haptics), `expo-dev-client` (development builds for native code such as app blocking), and `expo-ui` (native pickers, toggles and forms). Skip the `eas-*` skills; they need paid EAS services.
+
+- Codex reads skills from `.agents/skills/`, which is in the repo. If they are missing, restore them from `skills-lock.json`: `npx skills@latest install`. To install only the skills above: `npx skills@latest add expo/skills --skill expo-overview expo-native-ui expo-design-system expo-router expo-data-fetching expo-animation expo-dev-client expo-ui --agent codex -y`
+- Claude Code reads skills from `.claude/skills/`, which is in the repo. Nothing to install.
+
+### mobile-mcp (Android screenshots and taps for the agent)
+`mobile-mcp` lets the agent screenshot, inspect and tap the app on an Android emulator or phone. Pin version `1.0.20`; `1.0.21` crashes on start (`Cannot find module 'hono/ws'`).
+
+- Requires `adb` on `PATH` (Android SDK platform-tools) and a running emulator or a USB-debugging phone.
+- Codex: `codex mcp add mobile-mcp -- npx -y @mobilenext/mobile-mcp@1.0.20`, or add this to `~/.codex/config.toml`:
+  ```toml
+  [mcp_servers.mobile-mcp]
+  command = "npx"
+  args = ["-y", "@mobilenext/mobile-mcp@1.0.20"]
+  ```
+- Claude Code: configured in `.mcp.json`; approve it when Claude Code prompts on first start.
+
+## Code rules (no dead code)
+
+- YAGNI: no speculative abstractions, base classes, config options or "future" hooks.
+- No unused imports, params, variables or functions. Delete code; never comment it out.
+- Check for an existing function before writing a new one.
+- Prefer editing existing files to creating new ones; keep one module until it hurts.
+- Prefer libraries and hosted/pretrained AI over custom code.
+- Never guess library APIs. Check current docs for fast-moving libraries.
+- No scope creep: build what the task asks, nothing "for later".
