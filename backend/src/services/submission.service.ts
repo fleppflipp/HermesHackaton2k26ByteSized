@@ -1,0 +1,144 @@
+import { mongo } from "mongoose";
+import type { Types } from "mongoose";
+import { AppError } from "../errors/AppError.js";
+import { TaskSubmissionModel } from "../models/taskSubmission.model.js";
+import type { GroupTask, ProofReviewer, TaskProof, TaskSubmission } from "../types/social.js";
+import { findTask, requireMembership } from "./group.service.js";
+
+type StoredSubmission = TaskSubmission & { _id: Types.ObjectId };
+
+export function taskOccurrenceKey(task: Pick<GroupTask, "cadence">, at: Date) {
+  return task.cadence === "daily" ? at.toISOString().slice(0, 10) : "once";
+}
+
+function findSubmission(groupId: Types.ObjectId, submissionId: Types.ObjectId) {
+  return TaskSubmissionModel.findOne({ groupId, _id: submissionId }).lean();
+}
+
+async function requireSubmission(groupId: Types.ObjectId, submissionId: Types.ObjectId) {
+  const submission = await findSubmission(groupId, submissionId);
+  if (!submission) throw new AppError(404, "Submission not found", "SUBMISSION_NOT_FOUND");
+  return submission;
+}
+
+export async function listSubmissions(
+  groupId: Types.ObjectId,
+  userId: Types.ObjectId,
+  { taskId, limit }: { taskId?: Types.ObjectId; limit: number },
+) {
+  await requireMembership(groupId, userId);
+  return TaskSubmissionModel.find({ groupId, ...(taskId && { taskId }) })
+    .sort({ submittedAt: -1 })
+    .limit(limit)
+    .lean();
+}
+
+export function createSubmissionService(reviewer?: ProofReviewer) {
+  const reviewsInProgress = new Map<string, Promise<StoredSubmission>>();
+
+  async function applyAiReview(submission: StoredSubmission) {
+    if (!reviewer) return submission;
+    const aiStatus = await reviewer(submission.taskSnapshot, submission.proof);
+    if (!aiStatus) return submission;
+    const approved = aiStatus === "approved" && submission.taskSnapshot.minMemberApprovals === 0;
+    const status = approved ? "approved" : aiStatus === "rejected" ? "rejected" : "pending";
+    const updated = await TaskSubmissionModel.findOneAndUpdate(
+      { _id: submission._id, attempt: submission.attempt, aiStatus: "pending" },
+      { $set: { aiStatus, status, ...(approved && { completedAt: new Date() }) } },
+      { returnDocument: "after" },
+    ).lean();
+    return updated ?? requireSubmission(submission.groupId, submission._id);
+  }
+
+  async function reviewPendingSubmission(submission: StoredSubmission) {
+    if (submission.aiStatus !== "pending" || !reviewer) return submission;
+    const key = `${submission._id.toString()}:${submission.attempt}`;
+    const existing = reviewsInProgress.get(key);
+    if (existing) return existing;
+    const review = applyAiReview(submission).finally(() => reviewsInProgress.delete(key));
+    reviewsInProgress.set(key, review);
+    return review;
+  }
+
+  async function submitTask(groupId: Types.ObjectId, taskId: Types.ObjectId, userId: Types.ObjectId, proof: TaskProof) {
+    const { group } = await requireMembership(groupId, userId);
+    const task = findTask(group, taskId);
+    if (!task.enabled) throw new AppError(409, "Task is disabled", "TASK_DISABLED");
+    const submittedAt = new Date();
+    const occurrence = { groupId, taskId, userId, occurrenceKey: taskOccurrenceKey(task, submittedAt) };
+    const { title, description, rewardMinutes, minMemberApprovals } = task;
+    const pending = {
+      proof,
+      submittedAt,
+      taskSnapshot: { title, description, rewardMinutes, minMemberApprovals },
+      aiStatus: "pending",
+      status: "pending",
+      approvedByUserIds: [],
+    } satisfies Partial<TaskSubmission>;
+
+    const existing = await TaskSubmissionModel.findOne(occurrence).lean();
+    if (existing?.status === "rejected") {
+      const retried = await TaskSubmissionModel.findOneAndUpdate(
+        { _id: existing._id, status: "rejected", attempt: existing.attempt },
+        { $set: pending, $inc: { attempt: 1 } },
+        { returnDocument: "after" },
+      ).lean();
+      return reviewPendingSubmission(retried ?? (await requireSubmission(groupId, existing._id)));
+    }
+    if (existing) return reviewPendingSubmission(existing);
+
+    try {
+      const created = await TaskSubmissionModel.create({ ...occurrence, ...pending, attempt: 1 });
+      return await reviewPendingSubmission(created.toObject());
+    } catch (error) {
+      if (!(error instanceof mongo.MongoServerError) || error.code !== 11000) throw error;
+      const concurrent = await TaskSubmissionModel.findOne(occurrence).lean();
+      if (!concurrent) throw error;
+      return reviewPendingSubmission(concurrent);
+    }
+  }
+
+  async function retryAiReview(groupId: Types.ObjectId, submissionId: Types.ObjectId, userId: Types.ObjectId) {
+    const { member } = await requireMembership(groupId, userId);
+    const submission = await requireSubmission(groupId, submissionId);
+    if (!submission.userId.equals(userId) && member.role !== "owner") {
+      throw new AppError(403, "The submitter or group owner can retry AI review", "REVIEW_NOT_ALLOWED");
+    }
+    return reviewPendingSubmission(submission);
+  }
+
+  return { submitTask, retryAiReview };
+}
+
+export async function approveSubmission(
+  groupId: Types.ObjectId,
+  submissionId: Types.ObjectId,
+  userId: Types.ObjectId,
+  attempt: number,
+) {
+  await requireMembership(groupId, userId);
+  const submission = await requireSubmission(groupId, submissionId);
+  if (submission.userId.equals(userId)) {
+    throw new AppError(403, "A submitter cannot approve their own proof", "SELF_APPROVAL_NOT_ALLOWED");
+  }
+  if (submission.attempt !== attempt || submission.aiStatus !== "approved") {
+    throw new AppError(409, "This proof attempt is not ready for member approval", "APPROVAL_NOT_AVAILABLE");
+  }
+  if (submission.status === "approved") return submission;
+
+  const enoughApprovals = { $gte: [{ $size: "$approvedByUserIds" }, "$taskSnapshot.minMemberApprovals"] };
+  const updated = await TaskSubmissionModel.findOneAndUpdate(
+    { _id: submissionId, attempt, status: "pending", aiStatus: "approved" },
+    [
+      { $set: { approvedByUserIds: { $setUnion: ["$approvedByUserIds", [userId]] } } },
+      {
+        $set: {
+          status: { $cond: [enoughApprovals, "approved", "pending"] },
+          completedAt: { $cond: [enoughApprovals, "$$NOW", "$$REMOVE"] },
+        },
+      },
+    ],
+    { returnDocument: "after", updatePipeline: true },
+  ).lean();
+  return updated ?? requireSubmission(groupId, submissionId);
+}

@@ -13,6 +13,7 @@
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "typecheck": "tsc --noEmit",
+    "test": "tsx --test test/*.test.js",
     "check": "npm run lint && npm run typecheck && npm run build"
   },
   "dependencies": {

@@ -39,3 +39,32 @@ npm run dev
 On PowerShell, use `Copy-Item .env.example .env` to copy the file. Set `MONGO_URI` in `.env` if MongoDB uses a different address. The server starts listening after it connects to MongoDB.
 
 `GET http://localhost:8080/api/health` returns `{"status":"ok"}` while the server is running. Run `npm run check` in `backend/` to lint, type-check, and build. Run `npm start` to start the compiled server. Set `NODE_ENV=production` when running with an `npm ci --omit=dev` installation.
+
+### Social MVP API
+
+The social routes are available in development and test mode. Create a local profile with `POST /api/users` and `{"displayName":"Alex"}`, then use its returned `id` in the `X-User-Id` header for group and profile changes. This header selects a local test profile. Group reads and activity require membership, and group settings, task definitions, and invites require ownership.
+
+| Method and path | Behavior |
+| --- | --- |
+| `GET /api/users/:userId`, `PUT /api/users/me` | Read a display profile or update your display name. |
+| `GET /api/users/:userId/avatar`, `PUT /api/users/me/avatar` | Read or upload a profile image. Group images use `GET` and `PUT /api/groups/:groupId/avatar`. Upload PNG, JPEG, or WebP as a raw request body with the matching content type. The limit is 256 KiB. |
+| `GET /api/groups`, `POST /api/groups` | List your groups or create a group with `name` and an optional `description`. |
+| `GET /api/groups/:groupId`, `PUT /api/groups/:groupId` | Read group details or replace the name and description. |
+| `POST /api/groups/:groupId/invite`, `DELETE /api/groups/:groupId/invite` | Issue a reusable token valid for 24 hours or revoke it. Issuing a token replaces the previous one. |
+| `POST /api/groups/join` | Join a group with `{"token":"…"}`. |
+| `POST /api/groups/:groupId/tasks`, `PUT /api/groups/:groupId/tasks/:taskId` | Configure a task with `title`, `description`, `rewardMinutes`, and optional `minMemberApprovals`, `cadence`, `enabled`, and `pendingAppPolicy`. |
+| `POST /api/groups/:groupId/tasks/:taskId/submissions`, `GET /api/groups/:groupId/submissions` | Submit a proof or list recent group submissions. |
+| `POST /api/groups/:groupId/submissions/:submissionId/review`, `POST /api/groups/:groupId/submissions/:submissionId/approvals` | Retry a pending AI review or approve a specific proof with `{"attempt":2}`. |
+| `POST /api/groups/:groupId/rules`, `PUT /api/groups/:groupId/rules/:ruleId` | Configure group location and togetherness rules. |
+| `POST /api/groups/:groupId/rules/evaluate` | Get current block and log decisions for the calling member. Send an optional `position` with `latitude` and `longitude`. |
+| `POST /api/groups/:groupId/usage`, `GET /api/groups/:groupId/stats` | Record app usage or read per-member totals and the wall of shame. Statistics accept optional ISO timestamps `from` (inclusive) and `to` (exclusive). |
+
+Task cadence defaults to `once`. Daily tasks use UTC calendar days. Proof is required for every submission. Send `{"proof":{"type":"step_count","stepCount":1200}}` or use `video`, `screen_recording`, or `screenshot` with a `fileId` known to the proof reviewer. Invite enough members before setting a nonzero approval threshold. The task reward and threshold are captured with each proof attempt. A member can retry a rejected attempt and a group counts each member's completed occurrence once.
+
+Set `AI_REVIEW_URL` to connect a proof reviewer and optionally set `AI_REVIEW_TOKEN` for its bearer token. The backend posts a JSON object with `task` and `proof` and expects `{"status":"approved"}` or `{"status":"rejected"}`. A submission stays pending when the reviewer is unavailable. Positive AI review and the required number of distinct approvals from other members earn the reward.
+
+A location rule has a `name`, `type: "location"`, an `effect` of `"block"` or `"log"`, `appIds`, and `config: { position, radiusMeters, userIds }`. A togetherness rule has `type: "togetherness"`, `effect: "block"` and `config: { radiusMeters, minMembers }`. Members report their own positions through rule evaluation. The MVP runs in one server process. Presence expires after 90 seconds and resets on restart. The mobile app enforces the returned blocks.
+
+Usage accepts `eventId`, `appId`, `startedAt`, `durationSeconds`, and an optional position for the reported usage. Split intervals when the location, policy, or task completion changes. Retries reuse the same event ID. Usage that started before the latest group policy edit still counts toward screen time and carries `policyEvaluated: false`. Stats group events by their start time and include the location wall of shame and `pendingTaskUsage`. The MVP reports earned minutes and actual usage. A spendable time balance and enforcement based on that balance are deferred.
+
+Run `npm test` from `backend/` with MongoDB running. Set `TEST_MONGO_URI` if the test server uses an address other than `mongodb://127.0.0.1:27017`. The suite creates and removes its own test database.

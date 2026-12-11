@@ -1,0 +1,53 @@
+import { Router } from "express";
+import {
+  approveProof,
+  createActivityController,
+  logUsage,
+  viewStats,
+  viewSubmissions,
+} from "../controllers/activity.controller.js";
+import {
+  addGroup,
+  addInvite,
+  addRule,
+  addTask,
+  editGroup,
+  editRule,
+  editTask,
+  redeemInvite,
+  removeInvite,
+  uploadGroupAvatar,
+  viewGroup,
+  viewGroupAvatar,
+  viewGroups,
+} from "../controllers/group.controller.js";
+import { avatarBody } from "../middlewares/avatar.middleware.js";
+import type { ProofReviewer } from "../types/social.js";
+
+export function createGroupsRouter(reviewer?: ProofReviewer) {
+  const router = Router();
+  const activity = createActivityController(reviewer);
+
+  router.get("/", viewGroups);
+  router.post("/", addGroup);
+  router.post("/join", redeemInvite);
+  router.get("/:groupId", viewGroup);
+  router.put("/:groupId", editGroup);
+  router.post("/:groupId/invite", addInvite);
+  router.delete("/:groupId/invite", removeInvite);
+  router.get("/:groupId/avatar", viewGroupAvatar);
+  router.put("/:groupId/avatar", avatarBody, uploadGroupAvatar);
+  router.post("/:groupId/tasks", addTask);
+  router.put("/:groupId/tasks/:taskId", editTask);
+  router.post("/:groupId/tasks/:taskId/submissions", activity.submitTask);
+  router.get("/:groupId/submissions", viewSubmissions);
+  router.post("/:groupId/submissions/:submissionId/review", activity.retryReview);
+  router.post("/:groupId/submissions/:submissionId/approvals", approveProof);
+  router.post("/:groupId/rules", addRule);
+  router.put("/:groupId/rules/:ruleId", editRule);
+  router.post("/:groupId/rules/evaluate", activity.evaluateRules);
+  router.post("/:groupId/usage", logUsage);
+  router.get("/:groupId/stats", viewStats);
+
+  return router;
+}
