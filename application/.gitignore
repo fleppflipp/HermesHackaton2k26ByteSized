@@ -40,5 +40,7 @@ yarn-error.*
 /ios
 /android
 
-# local Expo module build output
+# local Expo module build artifacts
+modules/*/android/.gradle/
 modules/*/android/build/
+modules/*/android/.cxx/
