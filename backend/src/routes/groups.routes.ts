@@ -7,6 +7,7 @@ import {
   viewBalanceTransactions,
   viewStats,
   viewSubmissions,
+  viewSubmission,
 } from "../controllers/activity.controller.js";
 import {
   addGroup,
@@ -52,6 +53,7 @@ export function createGroupsRouter(reviewer?: ProofReviewer) {
   router.put("/:groupId/tasks/:taskId", editTask);
   router.post("/:groupId/tasks/:taskId/submissions", activity.submitTask);
   router.get("/:groupId/submissions", viewSubmissions);
+  router.get("/:groupId/submissions/:submissionId", viewSubmission);
   router.post("/:groupId/submissions/:submissionId/review", activity.retryReview);
   router.post("/:groupId/submissions/:submissionId/approvals", approveProof);
   router.post("/:groupId/rules", addRule);

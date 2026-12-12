@@ -11,6 +11,13 @@ The root `README.md` defines Prezent's digital wellbeing product scope. The Expr
 - Use `AppError` for expected application errors. The central error middleware returns `{ error, code }` and logs unexpected failures. Use Pino for logging and keep credentials, proof contents, and precise user locations out of logs.
 - Keep spendable screen-time balance mutations idempotent via unique-indexed `ScreenTimeTransaction` ledger entries paired with atomic `ScreenTimeBalance` updates (so they work on standalone MongoDB without multi-document transactions). Balances carry over across days and may go negative as debt.
 
+## Push notifications
+
+- Register Expo push tokens with authenticated `PUT /api/push/token` and bind each token to the current user and session. The worker rechecks session validity and group membership before delivery. Sign-out removes registrations for the revoked sessions. Keep device tokens out of logs.
+- Queue review requests for eligible members after proof passes AI, final approval after reward credit, and final proof rejection for the submitter. Notify the affected member when an applied usage debit crosses a positive balance to zero or below. Deduplicate per event and device, and recheck event freshness before sending. Keep app names, proof details, and precise locations out of notification payloads. Logged usage remains in group statistics; do not enqueue usage alerts.
+- Keep Expo delivery in `backend/src/services/push.service.ts`. Preserve the MongoDB job lease, receipt polling, retry backoff, and expiry. Return a rate-limited receipt to the send queue for a delayed resend. Remove invalid registrations on `DeviceNotRegistered`.
+- Run `npm test` from `backend/` after push changes. `backend/test/push.test.js` uses MongoDB and simulated Expo responses to exercise routing, deduplication, sign-out, and retries. Follow `application/AGENTS.md` for on-device delivery and tap verification.
+
 ## Product scope
 
 - Require proof for each task completion. Supported proof includes video, screen recordings, screenshots, and step counts. AI reviews the proof by default. Groups can also require a configurable number of member approvals before completion counts toward earned screen time.

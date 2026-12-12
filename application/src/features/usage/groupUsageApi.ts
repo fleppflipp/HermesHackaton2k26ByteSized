@@ -23,6 +23,7 @@ type GroupStats = {
     durationSeconds: number;
   }[];
   balanceExceededUsage: { userId: string; appId: string; durationSeconds: number }[];
+  pendingTaskUsage: { userId: string; appId: string; taskId: string; taskTitle?: string; durationSeconds: number }[];
 };
 
 export async function getTodayGroupUsage(groupId: string, signal: AbortSignal) {
@@ -60,6 +61,13 @@ export async function getTodayGroupUsage(groupId: string, signal: AbortSignal) {
       balanceLogs: stats.balanceExceededUsage
         .filter((entry) => entry.userId === member.userId)
         .map((entry) => ({ id: entry.appId, app: entry.appId, seconds: entry.durationSeconds })),
+    })),
+    pendingLogs: stats.pendingTaskUsage.map((entry) => ({
+      id: `${entry.taskId}/${entry.userId}/${entry.appId}`,
+      title: entry.taskTitle ?? "Pending task",
+      member: nameFor(entry.userId),
+      app: entry.appId,
+      seconds: entry.durationSeconds,
     })),
   };
 }

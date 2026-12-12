@@ -13,7 +13,7 @@ import {
   Section,
   useUiStyles,
 } from "@/components/ui";
-import { getGroups, source, userId } from "@/features/api";
+import { getGroups, request, source, userId } from "@/features/api";
 import { Movie } from "@/features/tasks/ProofPlayer";
 import { ProofForm } from "@/features/tasks/ProofForm";
 import { NewTask } from "@/features/tasks/TaskForms";
@@ -90,6 +90,7 @@ function Verdict({
           {proof.stepCount} steps · Target {taskSnapshot.minSteps}
         </Text>
       )}
+      {status === "rejected" && item.aiReason && <Text style={ui.body}>{item.aiReason}</Text>}
       {media && (
         <>
           <Action
@@ -158,14 +159,20 @@ function Verdict({
   );
 }
 
-function TaskList({ id, select }: { id?: string; select: (id?: string) => void }) {
+function TaskList({ id, select, submissionId }: { id?: string; select: (id?: string) => void; submissionId?: string }) {
   const ui = useUiStyles();
   const load = useCallback(
     async (signal: AbortSignal) => {
       const [groups, board] = await Promise.all([getGroups(signal), loadTasks(id, signal)]);
-      return { groups, ...board };
+      const selected = submissionId
+        ? await request<Submission>(board.path + "/submissions/" + submissionId, { signal }).then(
+            (item) => ({ item }),
+            () => ({ error: true }),
+          )
+        : undefined;
+      return { groups, ...board, selected };
     },
-    [id],
+    [id, submissionId],
   );
   const { state, refresh, refreshing } = useScreenData(load);
   const pending = state.status === "ready" && state.data.submissions.some((s) => s.status === "pending");
@@ -189,16 +196,18 @@ function TaskList({ id, select }: { id?: string; select: (id?: string) => void }
         {id && <Action label="Back to solo" onPress={() => select()} />}
       </ScreenScroll>
     );
-  const { groups, path, tasks, submissions, members, role } = state.data;
+  const { groups, path, tasks, submissions, members, role, selected } = state.data;
   const owner = role === "owner";
   const today = new Date().toISOString().slice(0, 10);
   const current = submissions.filter(
     (s) => s.userId === userId && (s.occurrenceKey === "once" || s.occurrenceKey === today),
   );
   const active = tasks.filter((t) => t.enabled);
+  const selectedId = selected && "item" in selected ? selected.item._id : undefined;
   const inbox = submissions.filter(
     (s) =>
       s.status === "pending" &&
+      s._id !== selectedId &&
       (s.userId === userId
         ? !current.includes(s) || !active.some((t) => t._id === s.taskId)
         : s.aiStatus === "pending"
@@ -218,6 +227,43 @@ function TaskList({ id, select }: { id?: string; select: (id?: string) => void }
             <Choice key={g.id} label={g.name} selected={id === g.id} onPress={() => select(g.id)} />
           ))}
         </View>
+      )}
+      {selected && (
+        <Section title="Selected submission">
+          {"error" in selected ? (
+            <LoadError message="Could not open this submission. It may no longer be available." retry={refresh} />
+          ) : (
+            selected.item &&
+            (() => {
+              const item = selected.item;
+              const task = active.find((t) => t._id === item.taskId);
+              const canRetry =
+                item.userId === userId &&
+                item.status === "rejected" &&
+                task &&
+                (task.cadence === "once" ? item.occurrenceKey === "once" : item.occurrenceKey === today);
+              return (
+                <Panel>
+                  <Text style={ui.title}>{item.taskSnapshot.title}</Text>
+                  {item.status === "approved" && (
+                    <Text style={ui.accent}>+{item.taskSnapshot.rewardMinutes} min earned</Text>
+                  )}
+                  <Text style={ui.body}>{item.taskSnapshot.description}</Text>
+                  <Verdict
+                    key={item._id + "-" + item.attempt}
+                    item={item}
+                    path={path}
+                    refresh={refresh}
+                    owner={owner}
+                  />
+                  {canRetry && (
+                    <ProofForm key={item.attempt} task={task} path={path} solo={!id} refresh={refresh} rejected />
+                  )}
+                </Panel>
+              );
+            })()
+          )}
+        </Section>
       )}
       <Panel>
         <Text accessibilityRole="header" style={ui.title}>
@@ -319,11 +365,31 @@ function TaskList({ id, select }: { id?: string; select: (id?: string) => void }
 }
 
 export function TasksScreen() {
-  const { groupId } = useLocalSearchParams<{ groupId?: string }>();
-  return <ScopedTasks key={groupId ?? "solo"} initialId={groupId === "solo" ? undefined : groupId} />;
+  const { groupId, submissionId, notificationId } = useLocalSearchParams<{
+    groupId?: string;
+    submissionId?: string;
+    notificationId?: string;
+  }>();
+  const validGroup = groupId === undefined || groupId === "solo" || /^[a-f0-9]{24}$/i.test(groupId);
+  const validSubmission = submissionId === undefined || /^[a-f0-9]{24}$/i.test(submissionId);
+  if (!validGroup || !validSubmission)
+    return (
+      <ScreenScroll>
+        <Text>Invalid notification link.</Text>
+      </ScreenScroll>
+    );
+  return (
+    <ScopedTasks
+      key={notificationId ?? groupId ?? "solo"}
+      initialId={groupId === "solo" ? undefined : groupId}
+      submissionId={submissionId}
+    />
+  );
 }
 
-function ScopedTasks({ initialId }: { initialId?: string }) {
+function ScopedTasks({ initialId, submissionId }: { initialId?: string; submissionId?: string }) {
   const [id, select] = useState(initialId);
-  return <TaskList key={id ?? "solo"} id={id} select={select} />;
+  return (
+    <TaskList key={id ?? "solo"} id={id} select={select} submissionId={id === initialId ? submissionId : undefined} />
+  );
 }

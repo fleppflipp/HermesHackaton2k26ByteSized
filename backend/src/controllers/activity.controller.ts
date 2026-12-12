@@ -2,7 +2,12 @@ import type { Request, Response } from "express";
 import { actorId } from "../http/social.http.js";
 import { getMemberBalance, listBalanceTransactions } from "../services/balance.service.js";
 import { createRuleEvaluator } from "../services/rule.service.js";
-import { approveSubmission, createSubmissionService, listSubmissions } from "../services/submission.service.js";
+import {
+  approveSubmission,
+  createSubmissionService,
+  getSubmission,
+  listSubmissions,
+} from "../services/submission.service.js";
 import { getGroupStats, recordAppUsage } from "../services/usage.service.js";
 import type { ProofReviewer } from "../types/social.js";
 import {
@@ -53,6 +58,12 @@ export async function viewSubmissions(req: Request, res: Response) {
     listSubmissionsSchema.parse(req.query),
   );
   res.json(submissions);
+}
+
+export async function viewSubmission(req: Request, res: Response) {
+  res.json(
+    await getSubmission(objectId.parse(req.params.groupId), objectId.parse(req.params.submissionId), actorId(req)),
+  );
 }
 
 export async function approveProof(req: Request, res: Response) {

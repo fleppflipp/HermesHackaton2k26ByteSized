@@ -1,9 +1,23 @@
 import { useFonts } from "expo-font";
-import { router, Tabs } from "expo-router";
+import {
+  clearLastNotificationResponse,
+  DEFAULT_ACTION_IDENTIFIER,
+  useLastNotificationResponse,
+} from "expo-notifications";
+import { router, Tabs, useRootNavigationState } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { SymbolView, type SymbolViewProps } from "expo-symbols";
-import { useEffect, useState } from "react";
-import { ActivityIndicator, AppState, Image, Pressable, Text, View, type ImageSourcePropType } from "react-native";
+import { useEffect, useRef, useState } from "react";
+import {
+  ActivityIndicator,
+  AppState,
+  Image,
+  Platform,
+  Pressable,
+  Text,
+  View,
+  type ImageSourcePropType,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { restoreSession, signIn, signOut, type Session } from "@/auth";
@@ -11,6 +25,7 @@ import modules from "@/components/navigation.module.css";
 import { SearchBadge } from "@/components/SearchBadge";
 import { Action, useUiStyles } from "@/components/ui";
 import { setApiSession } from "@/features/api";
+import { registerPush, testNotificationType } from "@/features/notifications/notifications";
 import { SignInScreen } from "@/screens/SignInScreen";
 import { startBackgroundSync, syncNow } from "@/sync/backgroundLocation";
 import { useTheme } from "@/theme/useTheme";
@@ -55,6 +70,52 @@ const destinations = [
   },
 ] satisfies { route: string; label: string; title: string; brand?: boolean; icon: SymbolViewProps["name"] }[];
 
+function NotificationNavigation() {
+  const response = useLastNotificationResponse();
+  const navigationKey = useRootNavigationState()?.key;
+  const handled = useRef(new Set<string>());
+
+  useEffect(() => {
+    if (!navigationKey || response?.actionIdentifier !== DEFAULT_ACTION_IDENTIFIER) return;
+    const request = response.notification.request;
+    const data = request.content.data;
+    if (handled.current.has(request.identifier)) return;
+    const validGroup =
+      typeof data?.groupId === "string" && (data.groupId === "solo" || /^[a-f0-9]{24}$/i.test(data.groupId));
+    const validSubmission = typeof data?.submissionId === "string" && /^[a-f0-9]{24}$/i.test(data.submissionId);
+    if (data?.type === "group_usage" && typeof data.groupId === "string" && /^[a-f0-9]{24}$/i.test(data.groupId)) {
+      router.navigate({
+        pathname: "/statistics",
+        params: { groupId: data.groupId, notificationId: request.identifier },
+      });
+    } else if (data?.type === "balance_depleted" && validGroup) {
+      router.navigate({
+        pathname: "/balance",
+        params: { groupId: data.groupId as string, notificationId: request.identifier },
+      });
+    } else if (
+      (data?.type === "task_approved" || data?.type === "proof_review" || data?.type === "proof_rejected") &&
+      validGroup &&
+      (validSubmission ||
+        (data.type === "task_approved" && (data.submissionId === undefined || data.submissionId === null)))
+    ) {
+      router.navigate({
+        pathname: "/tasks",
+        params: {
+          groupId: data.groupId as string,
+          notificationId: request.identifier,
+          ...(validSubmission && { submissionId: data.submissionId as string }),
+        },
+      });
+    } else if (data?.type === testNotificationType) router.navigate("/tasks");
+    else return;
+    handled.current.add(request.identifier);
+    clearLastNotificationResponse();
+  }, [navigationKey, response]);
+
+  return null;
+}
+
 export default function RootLayout() {
   const ui = useUiStyles();
   const [fontsLoaded, fontError] = useFonts({
@@ -70,6 +131,10 @@ export default function RootLayout() {
   const [restoreError, setRestoreError] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (session) void registerPush(session.user.id, false).catch(() => undefined);
+  }, [session]);
 
   function setSession(next: Session | null) {
     setApiSession(next);
@@ -252,6 +317,7 @@ export default function RootLayout() {
           />
         ))}
       </Tabs>
+      {Platform.OS === "android" && <NotificationNavigation />}
     </>
   );
 }

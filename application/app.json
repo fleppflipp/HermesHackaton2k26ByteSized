@@ -30,6 +30,7 @@
       "expo-font",
       "expo-video",
       "expo-secure-store",
+      "expo-notifications",
       [
         "react-native-nitro-google-signin",
         {
@@ -52,6 +53,14 @@
           "isAndroidForegroundServiceEnabled": true
         }
       ]
-    ]
+    ],
+    "extra": {
+      "pushFirebaseConfigured": true,
+      "router": {},
+      "eas": {
+        "projectId": "f96c6021-ff16-4555-bee4-133ca1bb700f"
+      }
+    },
+    "owner": "ikamo"
   }
 }

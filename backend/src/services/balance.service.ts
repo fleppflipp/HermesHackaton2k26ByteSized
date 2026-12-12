@@ -3,6 +3,7 @@ import type { Types } from "mongoose";
 import { ScreenTimeBalanceModel } from "../models/screenTimeBalance.model.js";
 import { ScreenTimeTransactionModel } from "../models/screenTimeTransaction.model.js";
 import type { BalanceTransactionType, Group, ScreenTimeBalance } from "../types/social.js";
+import { queuePushSafely } from "./push.service.js";
 import { requireMembership } from "./group.service.js";
 
 type StoredGroup = Group & { _id: Types.ObjectId };
@@ -54,7 +55,7 @@ async function applyTransaction({ groupId, userId, type, sourceId, deltaSeconds,
     { upsert: true, returnDocument: "after" },
   ).lean();
 
-  return { applied: true, balance };
+  return { applied: true, balance, previousBalance: balance && balance.balanceSeconds - deltaSeconds };
 }
 
 export async function ensureMemberBalance(groupId: Types.ObjectId, userId: Types.ObjectId, startingBalanceMinutes = 0) {
@@ -112,7 +113,7 @@ export async function debitAppUsage(
   durationSeconds: number,
 ) {
   await ensureMemberBalance(group._id, userId, group.balancePolicy?.startingBalanceMinutes ?? 0);
-  const { balance } = await applyTransaction({
+  const { balance, applied, previousBalance } = await applyTransaction({
     groupId: group._id,
     userId,
     type: "app_usage",
@@ -120,6 +121,14 @@ export async function debitAppUsage(
     deltaSeconds: -durationSeconds,
     appId,
   });
+  if (applied && previousBalance != null && previousBalance > 0 && balance && balance.balanceSeconds <= 0) {
+    await queuePushSafely(
+      group._id,
+      [userId],
+      "balance_depleted",
+      `${group._id.toString()}:${userId.toString()}:${eventId}`,
+    );
+  }
   return balance;
 }
 
