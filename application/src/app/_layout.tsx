@@ -7,10 +7,10 @@ import { ActivityIndicator, Image, Pressable, Text, View, type ImageSourcePropTy
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { restoreSession, signIn, signOut, type Session } from "@/auth";
-import { setApiSession } from "@/features/api";
-import { SignInScreen } from "@/screens/SignInScreen";
 import modules from "@/components/navigation.module.css";
 import { Action, useUiStyles } from "@/components/ui";
+import { setApiSession } from "@/features/api";
+import { SignInScreen } from "@/screens/SignInScreen";
 import { useTheme } from "@/theme/useTheme";
 
 const destinations = [
@@ -158,7 +158,11 @@ export default function RootLayout() {
         <Text accessibilityRole="header" style={styles.title}>
           {title}
         </Text>
-        {brand && <Text numberOfLines={1} style={[ui.scroll, ui.meta]}>{session.user.displayName}</Text>}
+        {brand && (
+          <Text numberOfLines={1} style={[ui.scroll, ui.meta]}>
+            {session.user.displayName}
+          </Text>
+        )}
         {brand && (
           <Pressable disabled={busy} onPress={() => void handleSignOut()}>
             <Text style={styles.activeText}>Sign out</Text>
@@ -166,7 +170,11 @@ export default function RootLayout() {
         )}
         {goBack && <Action secondary label="Back to Today" onPress={() => router.navigate("/")} />}
       </View>
-      {message && <Text style={ui.error} accessibilityRole="alert">{message}</Text>}
+      {message && (
+        <Text style={ui.error} accessibilityRole="alert">
+          {message}
+        </Text>
+      )}
     </SafeAreaView>
   );
 

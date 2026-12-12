@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Image, Text, View, type ImageSourcePropType } from "react-native";
 
 import { Action, Loading, LoadError, Panel, ScreenScroll, Section, useUiStyles } from "@/components/ui";
-import { getGroups, isApiConfigured, source, userId } from "@/features/api";
+import { getGroups, source, userId } from "@/features/api";
 import { Choice, NewTask, ProofForm, useTaskAction } from "@/features/tasks/TaskForms";
 import { loadTasks, loadScreenshot, review, type Submission } from "@/features/tasks/tasksApi";
 import { useScreenData } from "@/hooks/useScreenData";
@@ -316,20 +316,8 @@ function TaskList({ id, select }: { id?: string; select: (id?: string) => void }
 }
 
 export function TasksScreen() {
-  const ui = useUiStyles();
   const { groupId } = useLocalSearchParams<{ groupId?: string }>();
-  if (isApiConfigured)
-    return <ScopedTasks key={groupId ?? "solo"} initialId={groupId === "solo" ? undefined : groupId} />;
-  return (
-    <ScreenScroll>
-      <Panel>
-        <Text style={ui.title}>Tasks and reviews</Text>
-        <Text style={ui.body}>
-          Connect the development API and a test profile to create tasks, submit proof and earn screen time.
-        </Text>
-      </Panel>
-    </ScreenScroll>
-  );
+  return <ScopedTasks key={groupId ?? "solo"} initialId={groupId === "solo" ? undefined : groupId} />;
 }
 
 function ScopedTasks({ initialId }: { initialId?: string }) {

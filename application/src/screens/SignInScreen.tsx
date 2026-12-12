@@ -8,7 +8,7 @@ export function SignInScreen({ busy, error, onSignIn }: Props) {
   const styles = useUiStyles();
   return (
     <View style={styles.content}>
-      <Text style={styles.title}>Jelen</Text>
+      <Text style={styles.title}>Prezent</Text>
       <Text style={styles.body}>Sign in to continue.</Text>
       {error && (
         <Text accessibilityRole="alert" style={styles.error}>
