@@ -1,0 +1,264 @@
+[21:20:53.791] INFO (44988): Backend listening
+    host: "0.0.0.0"
+    port: 8082
+[21:20:56.791] INFO (44988): request completed
+    req: {
+      "id": 1,
+      "method": "GET"
+    }
+    res: {
+      "statusCode": 200
+    }
+    responseTime: 5
+[21:21:51.935] INFO (44988): request completed
+    req: {
+      "id": 2,
+      "method": "POST"
+    }
+    res: {
+      "statusCode": 200
+    }
+    responseTime: 29
+[21:21:53.836] INFO (44988): request completed
+    req: {
+      "id": 3,
+      "method": "POST"
+    }
+    res: {
+      "statusCode": 200
+    }
+    responseTime: 205
+[21:21:55.584] INFO (44988): request completed
+    req: {
+      "id": 4,
+      "method": "GET"
+    }
+    res: {
+      "statusCode": 304
+    }
+    responseTime: 19
+[21:21:55.586] INFO (44988): request completed
+    req: {
+      "id": 5,
+      "method": "GET"
+    }
+    res: {
+      "statusCode": 304
+    }
+    responseTime: 16
+[21:21:55.593] INFO (44988): request completed
+    req: {
+      "id": 6,
+      "method": "PUT"
+    }
+    res: {
+      "statusCode": 200
+    }
+    responseTime: 22
+[21:21:55.595] INFO (44988): request completed
+    req: {
+      "id": 7,
+      "method": "GET"
+    }
+    res: {
+      "statusCode": 304
+    }
+    responseTime: 13
+[21:21:55.653] INFO (44988): request completed
+    req: {
+      "id": 8,
+      "method": "GET"
+    }
+    res: {
+      "statusCode": 304
+    }
+    responseTime: 10
+[21:21:55.697] INFO (44988): request completed
+    req: {
+      "id": 9,
+      "method": "GET"
+    }
+    res: {
+      "statusCode": 304
+    }
+    responseTime: 7
+[21:21:55.698] INFO (44988): request completed
+    req: {
+      "id": 10,
+      "method": "PUT"
+    }
+    res: {
+      "statusCode": 200
+    }
+    responseTime: 7
+[21:21:55.720] INFO (44988): request completed
+    req: {
+      "id": 11,
+      "method": "GET"
+    }
+    res: {
+      "statusCode": 304
+    }
+    responseTime: 6
+[21:21:55.746] INFO (44988): request completed
+    req: {
+      "id": 12,
+      "method": "GET"
+    }
+    res: {
+      "statusCode": 304
+    }
+    responseTime: 5
+[21:21:56.298] INFO (44988): request completed
+    req: {
+      "id": 13,
+      "method": "PUT"
+    }
+    res: {
+      "statusCode": 204
+    }
+    responseTime: 8
+[21:21:56.528] INFO (44988): request completed
+    req: {
+      "id": 14,
+      "method": "PUT"
+    }
+    res: {
+      "statusCode": 200
+    }
+    responseTime: 8
+[21:21:56.529] INFO (44988): request completed
+    req: {
+      "id": 15,
+      "method": "GET"
+    }
+    res: {
+      "statusCode": 304
+    }
+    responseTime: 8
+[21:21:56.573] INFO (44988): request completed
+    req: {
+      "id": 16,
+      "method": "GET"
+    }
+    res: {
+      "statusCode": 304
+    }
+    responseTime: 5
+[21:21:56.620] INFO (44988): request completed
+    req: {
+      "id": 19,
+      "method": "GET"
+    }
+    res: {
+      "statusCode": 304
+    }
+    responseTime: 5
+[21:21:56.621] INFO (44988): request completed
+    req: {
+      "id": 17,
+      "method": "PUT"
+    }
+    res: {
+      "statusCode": 200
+    }
+    responseTime: 10
+[21:21:56.621] INFO (44988): request completed
+    req: {
+      "id": 18,
+      "method": "GET"
+    }
+    res: {
+      "statusCode": 304
+    }
+    responseTime: 9
+[21:21:56.655] INFO (44988): request completed
+    req: {
+      "id": 20,
+      "method": "GET"
+    }
+    res: {
+      "statusCode": 304
+    }
+    responseTime: 4
+[21:21:56.702] INFO (44988): request completed
+    req: {
+      "id": 21,
+      "method": "POST"
+    }
+    res: {
+      "statusCode": 200
+    }
+    responseTime: 6
+[21:21:56.783] INFO (44988): request completed
+    req: {
+      "id": 22,
+      "method": "POST"
+    }
+    res: {
+      "statusCode": 200
+    }
+    responseTime: 17
+[21:21:56.784] INFO (44988): request completed
+    req: {
+      "id": 23,
+      "method": "POST"
+    }
+    res: {
+      "statusCode": 200
+    }
+    responseTime: 17
+[21:21:56.790] INFO (44988): request completed
+    req: {
+      "id": 24,
+      "method": "POST"
+    }
+    res: {
+      "statusCode": 200
+    }
+    responseTime: 18
+[21:21:56.792] INFO (44988): request completed
+    req: {
+      "id": 25,
+      "method": "POST"
+    }
+    res: {
+      "statusCode": 200
+    }
+    responseTime: 18
+[21:21:56.794] INFO (44988): request completed
+    req: {
+      "id": 26,
+      "method": "POST"
+    }
+    res: {
+      "statusCode": 200
+    }
+    responseTime: 10
+[21:23:55.462] INFO (44988): request completed
+    req: {
+      "id": 27,
+      "method": "GET"
+    }
+    res: {
+      "statusCode": 200
+    }
+    responseTime: 1
+[21:23:55.513] INFO (44988): request completed
+    req: {
+      "id": 28,
+      "method": "GET"
+    }
+    res: {
+      "statusCode": 200
+    }
+    responseTime: 1
+[21:24:07.185] INFO (44988): request completed
+    req: {
+      "id": 29,
+      "method": "POST"
+    }
+    res: {
+      "statusCode": 401
+    }
+    responseTime: 1

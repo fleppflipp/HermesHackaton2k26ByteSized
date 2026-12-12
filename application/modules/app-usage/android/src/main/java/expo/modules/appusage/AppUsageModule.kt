@@ -4,17 +4,14 @@ import android.Manifest
 import android.app.AppOpsManager
 import android.app.usage.UsageEvents
 import android.app.usage.UsageStatsManager
-import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Process
-import android.provider.Settings
 import expo.modules.kotlin.exception.Exceptions
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
-import java.util.Calendar
 
 class AppUsageModule : Module() {
   private val context: Context
@@ -37,41 +34,6 @@ class AppUsageModule : Module() {
       } else {
         mode == AppOpsManager.MODE_ALLOWED
       }
-    }
-
-    Function("openPermissionSettings") {
-      try {
-        context.startActivity(
-          Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        )
-      } catch (_: ActivityNotFoundException) {
-        // Some Android builds have no usage access screen; open the main settings instead.
-        context.startActivity(Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-      }
-    }
-
-    AsyncFunction("getTodayUsage") {
-      val end = System.currentTimeMillis()
-      val start = Calendar.getInstance().apply {
-        set(Calendar.HOUR_OF_DAY, 0)
-        set(Calendar.MINUTE, 0)
-        set(Calendar.SECOND, 0)
-        set(Calendar.MILLISECOND, 0)
-      }.timeInMillis
-      val launcher = defaultLauncherPackage()
-
-      foregroundSessions(start, end)
-        .groupBy({ it.packageName }, { it.endMs - it.startMs })
-        .mapValues { (_, durations) -> durations.sum() }
-        .filter { (packageName, totalTimeMs) -> totalTimeMs > 0 && packageName != launcher }
-        .map { (packageName, totalTimeMs) ->
-          mapOf(
-            "packageName" to packageName,
-            "appName" to appName(packageName),
-            "totalTimeMs" to totalTimeMs.toDouble()
-          )
-        }
-        .sortedByDescending { it["totalTimeMs"] as Double }
     }
 
     // Foreground time in [sinceMs, now] as sessions, for uploading usage to the backend.
@@ -102,7 +64,6 @@ class AppUsageModule : Module() {
   private data class Session(val packageName: String, val startMs: Long, val endMs: Long)
 
   // Rebuilds foreground sessions from activity and screen events, like Digital Wellbeing.
-  // Daily UsageStats buckets are not aligned to local midnight, so they over-count "today".
   private fun foregroundSessions(start: Long, end: Long): List<Session> {
     val usageStats = context.getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
     val events = usageStats.queryEvents(start, end)
@@ -171,12 +132,4 @@ class AppUsageModule : Module() {
       .resolveActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), PackageManager.MATCH_DEFAULT_ONLY)
       ?.activityInfo
       ?.packageName
-
-  private fun appName(packageName: String): String =
-    try {
-      val packageManager = context.packageManager
-      packageManager.getApplicationLabel(packageManager.getApplicationInfo(packageName, 0)).toString()
-    } catch (_: PackageManager.NameNotFoundException) {
-      packageName
-    }
 }

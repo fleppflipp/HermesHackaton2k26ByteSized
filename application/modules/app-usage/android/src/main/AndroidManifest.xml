@@ -5,12 +5,8 @@
     android:name="android.permission.PACKAGE_USAGE_STATS"
     tools:ignore="ProtectedPermissions" />
 
-  <!-- Lets the module resolve app names of launchable apps and find the launcher on Android 11+. -->
+  <!-- Lets the module find the default launcher on Android 11+. -->
   <queries>
-    <intent>
-      <action android:name="android.intent.action.MAIN" />
-      <category android:name="android.intent.category.LAUNCHER" />
-    </intent>
     <intent>
       <action android:name="android.intent.action.MAIN" />
       <category android:name="android.intent.category.HOME" />
