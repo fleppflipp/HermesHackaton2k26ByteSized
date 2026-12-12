@@ -1,10 +1,10 @@
 import { useCallback, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 
-import { LoadError, Loading, Panel, ScreenScroll, Section, useUiStyles } from "@/components/ui";
+import { LoadError, Loading, ScreenScroll, Section, useUiStyles } from "@/components/ui";
 import { useScreenData } from "@/hooks/useScreenData";
 
-import { getGroups, isApiConfigured, type Group } from "../api";
+import { getGroups, type Group } from "../api";
 import { getTodayGroupUsage } from "./groupUsageApi";
 import { formatDuration, MemberUsage, UsageSummary } from "./usageView";
 
@@ -46,7 +46,7 @@ function GroupDetails({ group }: { group: Group }) {
   );
 }
 
-function ConfiguredGroupUsage() {
+export function GroupUsage() {
   const ui = useUiStyles();
   const { state, refresh, refreshing } = useScreenData(getGroups);
   const [selectedId, setSelectedId] = useState<string>();
@@ -74,21 +74,6 @@ function ConfiguredGroupUsage() {
         </Section>
       )}
       {group && <GroupDetails key={group.id} group={group} />}
-    </ScreenScroll>
-  );
-}
-
-export function GroupUsage() {
-  const ui = useUiStyles();
-  if (isApiConfigured) {
-    return <ConfiguredGroupUsage />;
-  }
-  return (
-    <ScreenScroll>
-      <Panel>
-        <Text style={ui.title}>Group statistics</Text>
-        <Text style={ui.meta}>Connect the development API and a test profile to view group statistics.</Text>
-      </Panel>
     </ScreenScroll>
   );
 }

@@ -5,13 +5,15 @@ import { readFile } from "node:fs/promises";
 
 const dir = new URL("./", import.meta.url);
 const base = `${process.argv[2] ?? "http://localhost:8080"}/api`;
+const token = process.env.TEST_SESSION_TOKEN;
+if (!token) throw new Error("Set TEST_SESSION_TOKEN to a test account session token");
 const cases = JSON.parse(await readFile(new URL("cases.json", dir), "utf8"));
 
-async function call(path, { userId, json, body, contentType } = {}) {
+async function call(path, { json, body, contentType } = {}) {
   const response = await fetch(`${base}${path}`, {
     method: "POST",
     headers: {
-      ...(userId && { "X-User-Id": userId }),
+      Authorization: `Bearer ${token}`,
       "Content-Type": json ? "application/json" : contentType,
     },
     body: json ? JSON.stringify(json) : body,
@@ -21,24 +23,20 @@ async function call(path, { userId, json, body, contentType } = {}) {
   return result;
 }
 
-const user = await call("/users", { json: { displayName: "Smoke tester" } });
-
 let passed = 0;
 for (const testCase of cases) {
   // A fresh group per case, because re-uploading the same file in one group is refused (PROOF_REUSED).
-  const group = await call("/groups", { userId: user.id, json: { name: `AI smoke ${testCase.file}` } });
+  const group = await call("/groups", { json: { name: `AI smoke ${testCase.file}` } });
   const groupPath = `/groups/${group.id}`;
-  const task = await call(`${groupPath}/tasks`, { userId: user.id, json: { ...testCase.task, rewardMinutes: 15 } });
+  const task = await call(`${groupPath}/tasks`, { json: { ...testCase.task, rewardMinutes: 15 } });
   const file = await readFile(new URL(testCase.file, dir));
   const proofType = testCase.proofType ?? "screenshot";
   const { fileId } = await call(`${groupPath}/proofs?type=${proofType}`, {
-    userId: user.id,
     body: file,
     contentType: testCase.mimeType,
   });
   const started = Date.now();
   const submission = await call(`${groupPath}/tasks/${task._id}/submissions`, {
-    userId: user.id,
     json: { proof: { type: proofType, fileId } },
   });
   const ok = submission.aiStatus === testCase.expected;

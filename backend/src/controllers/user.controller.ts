@@ -1,7 +1,7 @@
 import type { Request, Response } from "express";
 import { actorId, readAvatar, sendAvatar } from "../http/social.http.js";
 import {
-  createUser,
+  requireVisibleUser,
   getUserAvatar,
   requireUser,
   setUserAvatar,
@@ -11,13 +11,10 @@ import {
 import { objectId } from "../validators/social.validators.js";
 import { userProfileSchema } from "../validators/user.validators.js";
 
-export async function registerUser(req: Request, res: Response) {
-  const profile = userProfileSchema.parse(req.body);
-  res.status(201).json(await createUser(profile));
-}
-
 export async function viewUser(req: Request, res: Response) {
-  const user = await requireUser(objectId.parse(req.params.userId));
+  const userId = objectId.parse(req.params.userId);
+  await requireVisibleUser(actorId(req), userId);
+  const user = await requireUser(userId);
   res.json(userProfile(user));
 }
 
@@ -32,5 +29,7 @@ export async function uploadUserAvatar(req: Request, res: Response) {
 }
 
 export async function viewUserAvatar(req: Request, res: Response) {
-  sendAvatar(res, await getUserAvatar(objectId.parse(req.params.userId)));
+  const userId = objectId.parse(req.params.userId);
+  await requireVisibleUser(actorId(req), userId);
+  sendAvatar(res, await getUserAvatar(userId));
 }

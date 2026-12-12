@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { once } from "node:events";
 import { createServer } from "node:http";
 import { after, before, describe, it } from "node:test";
@@ -11,11 +11,13 @@ import { GroupModel } from "../src/models/group.model.ts";
 import { ScreenTimeBalanceModel } from "../src/models/screenTimeBalance.model.ts";
 import { ScreenTimeTransactionModel } from "../src/models/screenTimeTransaction.model.ts";
 import { TaskSubmissionModel } from "../src/models/taskSubmission.model.ts";
+import { SessionModel } from "../src/models/session.model.ts";
 import { UserModel } from "../src/models/user.model.ts";
 
 const mongoUri = process.env.TEST_MONGO_URI ?? "mongodb://127.0.0.1:27017";
 const dbName = `hermes_balance_test_${randomBytes(8).toString("hex")}`;
 const logger = pino({ level: "silent" });
+const sessions = new Map();
 const steps = (stepCount) => ({ proof: { type: "step_count", stepCount } });
 
 async function listen(server) {
@@ -35,7 +37,7 @@ function client(baseUrl) {
     const response = await fetch(`${baseUrl}/api${path}`, {
       method,
       headers: {
-        ...(actor && { "X-User-Id": actor }),
+        ...(actor && { Authorization: `Bearer ${sessions.get(actor)}` }),
         ...(body !== undefined && { "Content-Type": "application/json" }),
       },
       body: body === undefined ? undefined : JSON.stringify(body),
@@ -62,6 +64,7 @@ describe("spendable screen time balance API", () => {
     ]);
     server = createServer(
       createApp(logger, {
+        verifyGoogle: async () => undefined,
         reviewer: async (_task, proof) => {
           if (proof.type !== "step_count") return;
           return proof.stepCount >= 10 ? "approved" : "rejected";
@@ -79,11 +82,21 @@ describe("spendable screen time balance API", () => {
     await mongoose.disconnect();
   });
 
+  async function addUser(displayName) {
+    const user = await UserModel.create({ displayName });
+    const sessionToken = randomBytes(32).toString("base64url");
+    await SessionModel.create({
+      tokenHash: createHash("sha256").update(sessionToken).digest("hex"),
+      userId: user._id,
+      createdAt: new Date(),
+      expiresAt: new Date(Date.now() + 86400000),
+    });
+    sessions.set(user.id, sessionToken);
+    return { id: user.id, displayName };
+  }
+
   async function setupGroup() {
-    const [owner, member] = await Promise.all([
-      request("/users", { method: "POST", body: { displayName: "Owner" }, status: 201 }),
-      request("/users", { method: "POST", body: { displayName: "Member" }, status: 201 }),
-    ]);
+    const [owner, member] = await Promise.all([addUser("Owner"), addUser("Member")]);
     const group = await request("/groups", {
       actor: owner.id,
       method: "POST",

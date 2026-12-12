@@ -8,6 +8,9 @@ import { AppUsageEventModel } from "./models/appUsageEvent.model.js";
 import { GroupModel } from "./models/group.model.js";
 import { TaskSubmissionModel } from "./models/taskSubmission.model.js";
 import { UserModel } from "./models/user.model.js";
+import { SessionModel } from "./models/session.model.js";
+import { AuthNonceModel } from "./models/authNonce.model.js";
+import { googleVerifier } from "./services/auth.service.js";
 import { createProofReviewer } from "./services/proofReviewer.service.js";
 
 let logger = pino();
@@ -15,7 +18,6 @@ let logger = pino();
 try {
   const environment = readEnvironment();
   logger = createLogger(environment);
-  const enableSocial = environment.NODE_ENV !== "production";
   const {
     AZURE_OPENAI_ENDPOINT: endpoint,
     AZURE_OPENAI_API_KEY: apiKey,
@@ -24,13 +26,22 @@ try {
   const reviewer =
     endpoint && apiKey && deployment ? createProofReviewer({ endpoint, apiKey, deployment }, logger) : undefined;
   if (!reviewer) logger.warn("AI proof review disabled");
-  const app = createApp(logger, { enableSocial, reviewer });
+  const app = createApp(logger, {
+    reviewer,
+    verifyGoogle: googleVerifier(environment.GOOGLE_WEB_CLIENT_ID),
+    trustProxyIp: environment.NODE_ENV === "production" ? environment.TRUST_PROXY_IP : undefined,
+  });
   const { HOST: host, PORT: port, MONGO_URI: mongoUri } = environment;
 
   await connectDatabase(mongoUri);
-  if (enableSocial) {
-    await Promise.all([UserModel.init(), GroupModel.init(), TaskSubmissionModel.init(), AppUsageEventModel.init()]);
-  }
+  await Promise.all([
+    UserModel.init(),
+    GroupModel.init(),
+    TaskSubmissionModel.init(),
+    AppUsageEventModel.init(),
+    SessionModel.init(),
+    AuthNonceModel.init(),
+  ]);
   await new Promise<void>((resolve, reject) => {
     app.listen(port, host, (error?: Error) => {
       if (error) {
@@ -43,10 +54,9 @@ try {
   });
 
   logger.info({ host, port }, "Backend listening");
-} catch (error) {
+} catch {
   process.exitCode = 1;
-  const reason = error instanceof Error ? error.message : "Unknown startup error";
-  logger.error({ reason }, "Backend startup failed");
+  logger.error("Backend startup failed");
   try {
     await disconnectDatabase();
   } catch {

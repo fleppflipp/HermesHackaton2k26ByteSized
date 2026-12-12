@@ -1,9 +1,14 @@
 import { Tabs } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { SymbolView, type SymbolViewProps } from "expo-symbols";
-import { Text, View } from "react-native";
+import { useEffect, useState } from "react";
+import { ActivityIndicator, Pressable, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { restoreSession, signIn, signOut, type Session } from "@/auth";
+import { setApiSession } from "@/features/api";
+import { SignInScreen } from "@/screens/SignInScreen";
+import { useUiStyles } from "@/components/ui";
 import modules from "@/components/navigation.module.css";
 import { useTheme } from "@/theme/useTheme";
 
@@ -30,8 +35,97 @@ const destinations = [
 ] satisfies { route: string; label: string; title: string; brand?: boolean; icon: SymbolViewProps["name"] }[];
 
 export default function RootLayout() {
+  const ui = useUiStyles();
   const theme = useTheme();
   const styles = modules[theme];
+
+  const [session, updateSession] = useState<Session | null>(null);
+  const [restoring, setRestoring] = useState(true);
+  const [restoreError, setRestoreError] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+
+  function setSession(next: Session | null) {
+    setApiSession(next);
+    updateSession(next);
+  }
+
+  useEffect(() => {
+    if (!restoring) return;
+    let active = true;
+    void restoreSession()
+      .then((next) => {
+        if (active) setSession(next);
+      })
+      .catch(() => {
+        if (active) setRestoreError(true);
+      })
+      .finally(() => {
+        if (active) setRestoring(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [restoring]);
+
+  async function handleSignIn() {
+    setBusy(true);
+    setMessage(null);
+    try {
+      const next = await signIn();
+      if (next) setSession(next);
+    } catch {
+      setMessage("Sign-in failed. Check your connection and Google configuration, then try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleSignOut() {
+    setBusy(true);
+    try {
+      const revoked = await signOut(session?.token);
+      setSession(null);
+      setRestoreError(false);
+      setMessage(revoked ? null : "Signed out on this device, but the server session could not be revoked.");
+    } catch {
+      setMessage("Could not remove the local session. Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (restoring) return <ActivityIndicator style={[styles.scene, ui.scroll]} />;
+  if (!session) {
+    return (
+      <SafeAreaView style={[styles.scene, ui.scroll]}>
+        {restoreError ? (
+          <View style={ui.content}>
+            <Text style={ui.body}>Could not verify your session. Check your connection and try again.</Text>
+            {message && (
+              <Text style={ui.error} accessibilityRole="alert">
+                {message}
+              </Text>
+            )}
+            <Pressable
+              disabled={busy}
+              onPress={() => {
+                setRestoreError(false);
+                setRestoring(true);
+              }}
+            >
+              <Text style={ui.accent}>Retry</Text>
+            </Pressable>
+            <Pressable disabled={busy} onPress={() => void handleSignOut()}>
+              <Text style={ui.accent}>Sign out on this device</Text>
+            </Pressable>
+          </View>
+        ) : (
+          <SignInScreen busy={busy} error={message} onSignIn={() => void handleSignIn()} />
+        )}
+      </SafeAreaView>
+    );
+  }
 
   return (
     <>
@@ -63,7 +157,22 @@ export default function RootLayout() {
                     <Text accessibilityRole="header" style={styles.title}>
                       {title}
                     </Text>
+                    {brand && (
+                      <Text numberOfLines={1} style={[ui.scroll, ui.meta]}>
+                        {session.user.displayName}
+                      </Text>
+                    )}
+                    {brand && (
+                      <Pressable disabled={busy} onPress={() => void handleSignOut()}>
+                        <Text style={styles.activeText}>Sign out</Text>
+                      </Pressable>
+                    )}
                   </View>
+                  {message && (
+                    <Text style={ui.error} accessibilityRole="alert">
+                      {message}
+                    </Text>
+                  )}
                 </SafeAreaView>
               ),
               tabBarIcon: ({ focused, color }) => (

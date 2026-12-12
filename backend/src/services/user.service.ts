@@ -1,6 +1,7 @@
 import type { Types } from "mongoose";
 import { AppError } from "../errors/AppError.js";
 import { UserModel } from "../models/user.model.js";
+import { GroupModel } from "../models/group.model.js";
 import type { Avatar, User } from "../types/social.js";
 
 export function userProfile(user: Pick<User, "displayName" | "avatar"> & { _id: Types.ObjectId }) {
@@ -11,9 +12,10 @@ export function userProfile(user: Pick<User, "displayName" | "avatar"> & { _id: 
   };
 }
 
-export async function createUser(profile: { displayName: string }) {
-  const user = await UserModel.create(profile);
-  return userProfile(user);
+export async function requireVisibleUser(actorId: Types.ObjectId, userId: Types.ObjectId) {
+  if (actorId.equals(userId)) return;
+  const group = await GroupModel.exists({ "members.userId": { $all: [actorId, userId] } });
+  if (!group) throw new AppError(404, "User not found", "USER_NOT_FOUND");
 }
 
 export async function requireUser(userId: Types.ObjectId) {
