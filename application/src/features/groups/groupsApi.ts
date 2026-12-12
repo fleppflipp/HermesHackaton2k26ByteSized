@@ -1,6 +1,6 @@
 import { request, sendJson, type Group } from "../api";
 
-export type GroupMember = {
+type GroupMember = {
   userId: string;
   role: "owner" | "member";
   joinedAt: string;
@@ -19,14 +19,14 @@ export type GroupInvite = {
   expiresAt: string;
 };
 
-export type GroupProfileInput = {
+type GroupProfileInput = {
   name: string;
   description: string;
 };
 
 const INVITE_TOKEN_PATTERN = /^[A-Za-z0-9_-]{43}$/;
 
-export function validateGroupProfile({ name, description }: GroupProfileInput): GroupProfileInput {
+function validateGroupProfile({ name, description }: GroupProfileInput): GroupProfileInput {
   const trimmedName = name.trim();
   const trimmedDescription = description.trim();
   if (!trimmedName) throw new Error("Enter a group name.");
@@ -35,7 +35,7 @@ export function validateGroupProfile({ name, description }: GroupProfileInput): 
   return { name: trimmedName, description: trimmedDescription };
 }
 
-export function validateInviteToken(rawToken: string): string {
+function validateInviteToken(rawToken: string): string {
   const token = rawToken.trim();
   if (!INVITE_TOKEN_PATTERN.test(token)) {
     throw new Error("Enter a valid 43-character invite token.");

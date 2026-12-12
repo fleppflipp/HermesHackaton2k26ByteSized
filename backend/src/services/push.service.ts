@@ -13,7 +13,7 @@ export async function savePushToken(token: string, { userId, sessionId }: AuthId
   await PushTokenModel.findOneAndUpdate({ token }, { $set: { userId, sessionId } }, { upsert: true });
 }
 
-export async function queuePush(
+async function queuePush(
   groupId: Types.ObjectId,
   userIds: Types.ObjectId[],
   type: "task_approved" | "proof_review" | "proof_rejected" | "balance_depleted",

@@ -3,7 +3,7 @@ import { GoogleOneTapSignIn, isSuccessResponse } from "react-native-nitro-google
 import { apiRequest, ApiError } from "@/api/client";
 import { clearSyncedRules } from "../modules/app-blocker";
 
-export type User = { id: string; displayName: string; avatarUrl: string | null };
+type User = { id: string; displayName: string; avatarUrl: string | null };
 export type Session = { token: string; user: User };
 const sessionKey = "sessionToken";
 const sessionCheckTimeoutMs = 8_000;

@@ -4,7 +4,7 @@ import { fetch as upload } from "expo/fetch";
 
 import { request, result, sendJson, source } from "../api";
 
-export type Criteria = {
+type Criteria = {
   title: string;
   description: string;
   rewardMinutes: number;

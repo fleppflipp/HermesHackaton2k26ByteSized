@@ -1,8 +1,8 @@
 import type { Types } from "mongoose";
 
-export type MemberRole = "owner" | "member";
+type MemberRole = "owner" | "member";
 export type RuleEffect = "block" | "log";
-export type ReviewStatus = "pending" | "approved" | "rejected";
+type ReviewStatus = "pending" | "approved" | "rejected";
 
 export interface Avatar {
   data: Buffer;
@@ -49,12 +49,12 @@ export interface Position {
   longitude: number;
 }
 
-export type LocationRuleConfig = { userIds: Types.ObjectId[] } & (
+type LocationRuleConfig = { userIds: Types.ObjectId[] } & (
   | { bounds: { southWest: Position; northEast: Position }; position?: never; radiusMeters?: never }
   | { position: Position; radiusMeters: number; bounds?: never }
 );
 
-export interface TogethernessRuleConfig {
+interface TogethernessRuleConfig {
   minMembers: number;
   radiusMeters: number;
 }
@@ -81,7 +81,7 @@ export interface Group {
 
 export const mediaProofTypes = ["video", "screen_recording", "screenshot"] as const;
 export type MediaProofType = (typeof mediaProofTypes)[number];
-export type AiConfidence = "low" | "medium" | "high";
+type AiConfidence = "low" | "medium" | "high";
 export type TaskProof = { type: "step_count"; stepCount: number } | { type: MediaProofType; fileId: string };
 export type MediaProof = Extract<TaskProof, { fileId: string }>;
 

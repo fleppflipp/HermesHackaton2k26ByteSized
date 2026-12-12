@@ -2,7 +2,7 @@ import { request } from "@/features/api";
 
 export type Policy = { enabled: boolean; appIds: string[]; effect: "block" | "log"; startingBalanceMinutes: number };
 export type Balance = { balanceSeconds: number; earnedSeconds: number; spentSeconds: number };
-export type Transaction = { _id: string; type: string; appId?: string; deltaSeconds: number; createdAt: string };
+type Transaction = { _id: string; type: string; appId?: string; deltaSeconds: number; createdAt: string };
 export async function loadBalance(id: string | undefined, signal: AbortSignal) {
   const scope = id ?? (await request<{ id: string }>("/groups/solo", { method: "PUT", signal })).id;
   const path = `/groups/${scope}`;

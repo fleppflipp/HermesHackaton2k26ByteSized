@@ -1,7 +1,7 @@
 import type { Types } from "mongoose";
 import type { GroupTask } from "./social.js";
 
-export interface ChatMessage {
+interface ChatMessage {
   role: "user" | "assistant";
   content: string;
 }
