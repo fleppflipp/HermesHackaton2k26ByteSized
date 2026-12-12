@@ -205,10 +205,10 @@ export default function RootLayout() {
       <Tabs
         backBehavior="initialRoute"
         initialRouteName="index"
-        screenLayout={({ children }) => (
+        screenLayout={({ children, route }) => (
           <View style={ui.scroll}>
             {children}
-            <SearchBadge />
+            {route.name !== "assistant" && <SearchBadge />}
           </View>
         )}
         screenOptions={{
@@ -225,6 +225,10 @@ export default function RootLayout() {
         <Tabs.Screen
           name="balance"
           options={{ href: null, title: "Balance", header: () => header("Balance", { goBack: true }) }}
+        />
+        <Tabs.Screen
+          name="assistant"
+          options={{ href: null, title: "Ask Pipi", header: () => header("Ask Pipi", { goBack: true }) }}
         />
         {destinations.map(({ route, label, title, icon, brand }) => (
           <Tabs.Screen

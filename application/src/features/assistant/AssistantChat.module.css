@@ -1,0 +1,91 @@
+.screen {
+  flex: 1;
+}
+
+.messages {
+  gap: var(--space-3);
+  padding: var(--space-4);
+  width: 100%;
+  max-width: var(--content-max);
+  align-self: center;
+}
+
+.intro {
+  align-items: center;
+  gap: var(--space-2);
+  padding-vertical: var(--space-6);
+}
+
+.introImage {
+  width: var(--mascot-size);
+  height: var(--mascot-size);
+  border-radius: var(--radius-round);
+}
+
+.bubble {
+  max-width: 85%;
+  padding-horizontal: var(--space-3);
+  padding-vertical: var(--space-2);
+  border-radius: var(--radius-control);
+}
+
+.mine {
+  align-self: flex-end;
+  background-color: var(--primary);
+}
+
+.theirs {
+  align-self: flex-start;
+  border-width: var(--stroke);
+  border-color: var(--divider);
+  background-color: var(--surface);
+}
+
+.mineText {
+  font-family: var(--font-body);
+  color: var(--on-primary);
+  font-size: var(--size-row);
+  line-height: var(--line-row);
+}
+
+.theirsText {
+  font-family: var(--font-body);
+  color: var(--text);
+  font-size: var(--size-row);
+  line-height: var(--line-row);
+}
+
+.composer {
+  flex-direction: row;
+  align-items: flex-end;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-top-width: var(--stroke);
+  border-color: var(--divider);
+  background-color: var(--surface);
+}
+
+.field {
+  flex: 1;
+  max-height: var(--proof-height);
+}
+
+.send {
+  width: var(--touch-size);
+  height: var(--touch-size);
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-round);
+  background-color: var(--primary);
+}
+
+.sendIcon {
+  width: var(--icon-small);
+  color: var(--on-primary);
+}
+
+.actions {
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
