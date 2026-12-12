@@ -1,0 +1,30 @@
+.card {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.copy {
+  flex: 1;
+  min-width: var(--space-0);
+  gap: var(--space-1);
+}
+
+.tree {
+  width: var(--tree-size);
+  height: var(--tree-size);
+}
+
+.track {
+  height: var(--progress-medium);
+  margin-top: var(--space-1);
+  background-color: var(--track);
+  border-radius: var(--radius-track);
+  overflow: hidden;
+}
+
+.fill {
+  height: 100%;
+  background-color: var(--primary);
+  border-radius: var(--radius-track);
+}

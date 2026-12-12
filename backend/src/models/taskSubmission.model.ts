@@ -43,5 +43,6 @@ const taskSubmissionSchema = new Schema<TaskSubmission>({
 taskSubmissionSchema.index({ groupId: 1, taskId: 1, userId: 1, occurrenceKey: 1 }, { unique: true });
 taskSubmissionSchema.index({ groupId: 1, submittedAt: -1 });
 taskSubmissionSchema.index({ groupId: 1, status: 1, completedAt: 1 });
+taskSubmissionSchema.index({ userId: 1, status: 1, completedAt: 1 });
 
 export const TaskSubmissionModel = model("TaskSubmission", taskSubmissionSchema, "taskSubmissions");
