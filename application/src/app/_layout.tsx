@@ -2,7 +2,7 @@ import { Tabs } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { SymbolView, type SymbolViewProps } from "expo-symbols";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Image, Pressable, Text, View } from "react-native";
+import { ActivityIndicator, Image, Pressable, Text, View, type ImageSourcePropType } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { restoreSession, signIn, signOut, type Session } from "@/auth";
@@ -13,7 +13,13 @@ import modules from "@/components/navigation.module.css";
 import { useTheme } from "@/theme/useTheme";
 
 const destinations = [
-  { route: "index", label: "Today", title: "Prezent", brand: true, icon: { ios: "house", android: "home", web: "home" } },
+  {
+    route: "index",
+    label: "Today",
+    title: "Prezent",
+    brand: true,
+    icon: { ios: "house", android: "home", web: "home" },
+  },
   {
     route: "tasks",
     label: "Tasks",
@@ -44,6 +50,7 @@ export default function RootLayout() {
   const ui = useUiStyles();
   const theme = useTheme();
   const styles = modules[theme];
+  const { width, height, borderRadius } = styles.mark;
 
   const [session, updateSession] = useState<Session | null>(null);
   const [restoring, setRestoring] = useState(true);
@@ -160,7 +167,13 @@ export default function RootLayout() {
               header: () => (
                 <SafeAreaView edges={["top", "left", "right"]} style={styles.headerBackground}>
                   <View style={styles.header}>
-                    {brand && <Image accessible={false} source={require("../../assets/prezent-logo-mark.png")} style={styles.mark} />}
+                    {brand && (
+                      <Image
+                        accessible={false}
+                        source={require("../../assets/prezent-logo-mark.png") as ImageSourcePropType}
+                        style={{ width, height, borderRadius }}
+                      />
+                    )}
                     <Text accessibilityRole="header" style={styles.title}>
                       {title}
                     </Text>

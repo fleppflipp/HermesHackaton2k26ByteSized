@@ -3,7 +3,10 @@
   <rect id="background" width="1024" height="1024" fill="#162b23"/>
   <g fill="none" stroke="#c6f4d8" stroke-linecap="round" stroke-width="36">
     <circle cx="512" cy="512" r="205"/>
-    <path d="M512 236v108m0 336v108M236 512h108m336 0h108"/>
+    <line x1="512" y1="236" x2="512" y2="344"/>
+    <line x1="512" y1="680" x2="512" y2="788"/>
+    <line x1="236" y1="512" x2="344" y2="512"/>
+    <line x1="680" y1="512" x2="788" y2="512"/>
   </g>
   <circle cx="512" cy="512" r="47" fill="#d8fa94"/>
 </svg>
