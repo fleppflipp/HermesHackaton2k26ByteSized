@@ -1,0 +1,34 @@
+.segments {
+  flex-direction: row;
+  align-self: center;
+  width: 100%;
+  max-width: var(--content-max);
+  padding-horizontal: var(--space-4);
+  padding-top: var(--space-2);
+}
+
+.segment {
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--touch-size);
+  padding-vertical: var(--space-2);
+  padding-horizontal: var(--space-2);
+  border-bottom-width: var(--stroke-strong);
+  border-bottom-color: var(--divider);
+}
+
+.active {
+  border-bottom-color: var(--primary);
+}
+
+.label {
+  color: var(--muted);
+  font-size: var(--size-body);
+  line-height: var(--line-body);
+  font-weight: var(--weight-medium);
+}
+
+.activeLabel {
+  color: var(--text);
+}

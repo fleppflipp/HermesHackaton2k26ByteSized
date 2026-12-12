@@ -321,6 +321,32 @@ describe("social HTTP API", () => {
     assert.deepEqual(filtered.wallOfShame, []);
     await request(`${path}/stats`, { actor: outsider.id, status: 403 });
   });
+
+  it("shares member locations within the group until a member stops sharing", async () => {
+    const { owner, member, outsider, path, token } = await createGroup();
+    await join(member.id, token);
+    const position = { latitude: 46.77, longitude: 23.59 };
+    const share = (actor, status = 204) =>
+      request(`${path}/locations/me`, { actor, method: "PUT", body: { position }, status });
+    await share(owner.id);
+    await share(member.id);
+    await share(outsider.id, 403);
+    const shared = await request(`${path}/locations`, { actor: member.id });
+    assert.deepEqual(
+      shared.map(({ displayName, position: sharedPosition }) => ({ displayName, position: sharedPosition })),
+      [
+        { displayName: "Owner", position },
+        { displayName: "Member", position },
+      ],
+    );
+    await request(`${path}/locations/me`, { actor: member.id, method: "DELETE", status: 204 });
+    const remaining = await request(`${path}/locations`, { actor: owner.id });
+    assert.deepEqual(
+      remaining.map(({ userId }) => userId),
+      [owner.id],
+    );
+    await request(`${path}/locations`, { actor: outsider.id, status: 403 });
+  });
 });
 
 it("uses the configured proof reviewer contract and keeps failed reviews pending", async () => {

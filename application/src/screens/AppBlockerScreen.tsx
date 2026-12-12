@@ -1,314 +1,169 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import {
-  ActivityIndicator,
-  AppState,
-  FlatList,
-  Pressable,
-  StyleSheet,
-  Switch,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
+import { useRef, useState } from "react";
+import { FlatList, Switch, Text, TextInput, View } from "react-native";
 
-import {
-  getBlockedApps,
-  getInstalledApps,
-  isAccessibilityServiceEnabled,
-  isBlockingEnabled,
-  isSupported,
-  openAccessibilitySettings,
-  setBlockedApps,
-  setBlockingEnabled,
-  type InstalledApp,
-} from "../../modules/app-blocker";
+import { LoadError, Loading, Panel, PermissionCard, ScreenScroll, useUiStyles } from "@/components/ui";
+import { loadBlocking } from "@/features/blocking/blocking";
+import { useScreenData } from "@/hooks/useScreenData";
+import { useTheme } from "@/theme/useTheme";
 
-export function AppBlockerScreen() {
-  const supported = isSupported();
-  const [loading, setLoading] = useState(supported);
-  const [serviceEnabled, setServiceEnabled] = useState(false);
-  const [blockingOn, setBlockingOn] = useState(true);
-  const [apps, setApps] = useState<InstalledApp[]>([]);
-  const [blockedSet, setBlockedSet] = useState<Set<string>>(new Set());
+import { isSupported, openAccessibilitySettings, setBlockedApps, setBlockingEnabled } from "../../modules/app-blocker";
+import modules from "./AppBlockerScreen.module.css";
+
+function BlockingControls() {
+  const ui = useUiStyles();
+  const styles = modules[useTheme()];
+  const { state, refresh, refreshing } = useScreenData(loadBlocking);
   const [query, setQuery] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState(false);
+  const pendingWrite = useRef(false);
 
-  useEffect(() => {
-    if (!supported) return;
+  async function save(write: () => Promise<void>) {
+    if (pendingWrite.current || refreshing) {
+      return;
+    }
 
-    let cancelled = false;
+    pendingWrite.current = true;
+    setSaving(true);
+    setSaveError(false);
+    try {
+      await write();
+    } catch {
+      setSaveError(true);
+    } finally {
+      refresh();
+      pendingWrite.current = false;
+      setSaving(false);
+    }
+  }
 
-    void Promise.all([isAccessibilityServiceEnabled(), isBlockingEnabled(), getInstalledApps(), getBlockedApps()]).then(
-      ([perm, enabled, installed, blocked]) => {
-        if (cancelled) return;
-        setServiceEnabled(perm);
-        setBlockingOn(enabled);
-        setApps(installed);
-        setBlockedSet(new Set(blocked));
-        setLoading(false);
-      },
+  if (state.status !== "ready") {
+    return (
+      <ScreenScroll>
+        {state.status === "loading" ? (
+          <Loading label="Loading personal rules…" />
+        ) : (
+          <LoadError message="Could not load blocking settings." retry={refresh} />
+        )}
+      </ScreenScroll>
     );
+  }
 
-    const subscription = AppState.addEventListener("change", (nextState) => {
-      if (nextState === "active") {
-        void isAccessibilityServiceEnabled().then((perm) => {
-          if (!cancelled) setServiceEnabled(perm);
-        });
-      }
-    });
-
-    return () => {
-      cancelled = true;
-      subscription.remove();
-    };
-  }, [supported]);
-
-  const handleToggleMaster = useCallback(async (value: boolean) => {
-    setBlockingOn(value);
-    await setBlockingEnabled(value);
-  }, []);
-
-  const handleToggleApp = useCallback(
-    async (packageName: string, shouldBlock: boolean) => {
-      const next = new Set(blockedSet);
-      if (shouldBlock) {
-        next.add(packageName);
-      } else {
-        next.delete(packageName);
-      }
-      setBlockedSet(next);
-      await setBlockedApps(Array.from(next));
-    },
-    [blockedSet],
+  const { apps, blockedPackages, enabled, serviceEnabled } = state.data;
+  const term = query.trim().toLowerCase();
+  const filteredApps = apps.filter(({ appName, packageName }) =>
+    `${appName} ${packageName}`.toLowerCase().includes(term),
   );
-
-  const filteredApps = useMemo(() => {
-    const trimmed = query.trim().toLowerCase();
-    if (!trimmed) return apps;
-    return apps.filter(
-      (app) => app.appName.toLowerCase().includes(trimmed) || app.packageName.toLowerCase().includes(trimmed),
-    );
-  }, [apps, query]);
-
-  if (!isSupported()) {
-    return (
-      <View style={styles.centered}>
-        <Text style={styles.title}>App Blocker</Text>
-        <Text style={styles.muted}>App blocking is only available on Android development builds.</Text>
-      </View>
-    );
-  }
-
-  if (loading) {
-    return (
-      <View style={styles.centered}>
-        <ActivityIndicator size="large" />
-        <Text style={styles.muted}>Loading installed apps...</Text>
-      </View>
-    );
-  }
+  const configuredCount = apps.filter(({ packageName }) => blockedPackages.has(packageName)).length;
+  const unavailable = saving || refreshing;
+  const trackColor = { false: styles.switchOff.backgroundColor, true: styles.switchOn.backgroundColor };
 
   return (
-    <View style={styles.container}>
-      <View style={styles.header}>
-        <Text style={styles.title}>App Blocker</Text>
-        <Text style={styles.subtitle}>
-          {blockedSet.size} app{blockedSet.size === 1 ? "" : "s"} selected
-        </Text>
-      </View>
-
-      <View style={styles.card}>
-        <View style={styles.row}>
-          <View style={styles.rowText}>
-            <Text style={styles.cardTitle}>Accessibility Service</Text>
-            <Text style={[styles.statusText, serviceEnabled ? styles.statusActive : styles.statusInactive]}>
-              {serviceEnabled ? "Active" : "Not enabled"}
-            </Text>
-          </View>
-          <Pressable
-            style={styles.button}
-            onPress={() => {
-              void openAccessibilitySettings();
-            }}
-          >
-            <Text style={styles.buttonText}>{serviceEnabled ? "Settings" : "Enable"}</Text>
-          </Pressable>
-        </View>
-      </View>
-
-      <View style={styles.card}>
-        <View style={styles.row}>
-          <View style={styles.rowText}>
-            <Text style={styles.cardTitle}>Blocking Enabled</Text>
-            <Text style={styles.muted}>Shows lock overlay when a blocked app opens</Text>
-          </View>
-          <Switch value={blockingOn} onValueChange={handleToggleMaster} />
-        </View>
-      </View>
-
-      <TextInput
-        style={styles.searchInput}
-        placeholder="Search installed apps..."
-        placeholderTextColor="#94A3B8"
-        value={query}
-        onChangeText={setQuery}
-        autoCapitalize="none"
-        autoCorrect={false}
-      />
-
-      <FlatList
-        data={filteredApps}
-        keyExtractor={(item) => item.packageName}
-        contentContainerStyle={styles.listContent}
-        renderItem={({ item }) => {
-          const isBlocked = blockedSet.has(item.packageName);
-          return (
-            <View style={styles.appRow}>
-              <View style={styles.appInfo}>
-                <Text style={styles.appName} numberOfLines={1}>
-                  {item.appName}
+    <FlatList
+      style={ui.scroll}
+      contentContainerStyle={[ui.content, styles.listContent]}
+      contentInsetAdjustmentBehavior="automatic"
+      keyboardShouldPersistTaps="handled"
+      data={filteredApps}
+      keyExtractor={({ packageName }) => packageName}
+      ListHeaderComponent={
+        <View style={styles.listHeader}>
+          <Panel>
+            <View style={styles.controlRow}>
+              <View style={ui.rowCopy}>
+                <Text accessibilityRole="header" style={ui.title}>
+                  App blocking
                 </Text>
-                <Text style={styles.packageName} numberOfLines={1}>
-                  {item.packageName}
+                <Text style={ui.meta}>
+                  {enabled && serviceEnabled ? "Active" : "Inactive"} · {configuredCount}{" "}
+                  {configuredCount === 1 ? "app" : "apps"} selected
                 </Text>
               </View>
               <Switch
-                value={isBlocked}
+                accessibilityLabel="App blocking"
+                value={enabled}
+                disabled={unavailable}
+                trackColor={trackColor}
                 onValueChange={(value) => {
-                  void handleToggleApp(item.packageName, value);
+                  void save(() => setBlockingEnabled(value));
                 }}
               />
             </View>
-          );
-        }}
-        ListEmptyComponent={<Text style={styles.emptyText}>No matching apps found.</Text>}
-      />
-    </View>
+            <Text style={ui.meta}>When enabled, this blocks access to the selected apps.</Text>
+          </Panel>
+          {!serviceEnabled && (
+            <PermissionCard
+              title="Accessibility"
+              description="Enable Jelen's app blocking service in Android settings."
+              actionLabel="Open accessibility settings"
+              openSettings={openAccessibilitySettings}
+            />
+          )}
+          {saveError && (
+            <Text accessibilityRole="alert" style={[ui.body, ui.error]}>
+              Could not save your settings. Try again.
+            </Text>
+          )}
+          <View style={styles.search}>
+            <Text accessibilityRole="header" style={ui.title}>
+              Installed apps
+            </Text>
+            <TextInput
+              style={styles.input}
+              accessibilityLabel="Search installed apps"
+              placeholder="Search apps"
+              placeholderTextColor={ui.meta.color}
+              value={query}
+              onChangeText={setQuery}
+              autoCapitalize="none"
+              autoCorrect={false}
+            />
+          </View>
+        </View>
+      }
+      renderItem={({ item }) => (
+        <View style={ui.row}>
+          <View style={ui.rowCopy}>
+            <Text style={ui.label}>{item.appName}</Text>
+            <Text style={ui.meta} numberOfLines={1}>
+              {item.packageName}
+            </Text>
+          </View>
+          <Switch
+            accessibilityLabel={`Block ${item.appName}`}
+            value={blockedPackages.has(item.packageName)}
+            disabled={unavailable}
+            trackColor={trackColor}
+            onValueChange={(selected) => {
+              const next = new Set(blockedPackages);
+              if (selected) {
+                next.add(item.packageName);
+              } else {
+                next.delete(item.packageName);
+              }
+              void save(() => setBlockedApps([...next]));
+            }}
+          />
+        </View>
+      )}
+      ListEmptyComponent={
+        <Text style={ui.meta}>{term ? "No apps match your search." : "No installed apps to show."}</Text>
+      }
+    />
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "#F8FAFC",
-    paddingHorizontal: 16,
-    paddingTop: 12,
-  },
-  centered: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    padding: 24,
-    gap: 12,
-    backgroundColor: "#F8FAFC",
-  },
-  header: {
-    flexDirection: "row",
-    alignItems: "baseline",
-    justifyContent: "space-between",
-    marginBottom: 12,
-  },
-  title: {
-    fontSize: 24,
-    fontWeight: "700",
-    color: "#0F172A",
-  },
-  subtitle: {
-    fontSize: 13,
-    color: "#64748B",
-  },
-  card: {
-    backgroundColor: "#FFFFFF",
-    borderRadius: 12,
-    padding: 14,
-    marginBottom: 10,
-    borderWidth: 1,
-    borderColor: "#E2E8F0",
-  },
-  row: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 12,
-  },
-  rowText: {
-    flex: 1,
-  },
-  cardTitle: {
-    fontSize: 15,
-    fontWeight: "600",
-    color: "#0F172A",
-  },
-  statusText: {
-    fontSize: 13,
-    fontWeight: "600",
-    marginTop: 2,
-  },
-  statusActive: {
-    color: "#16A34A",
-  },
-  statusInactive: {
-    color: "#DC2626",
-  },
-  muted: {
-    fontSize: 13,
-    color: "#64748B",
-    marginTop: 2,
-  },
-  button: {
-    backgroundColor: "#2563EB",
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 8,
-  },
-  buttonText: {
-    color: "#FFFFFF",
-    fontSize: 14,
-    fontWeight: "600",
-  },
-  searchInput: {
-    backgroundColor: "#FFFFFF",
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: "#E2E8F0",
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    fontSize: 14,
-    color: "#0F172A",
-    marginBottom: 8,
-  },
-  listContent: {
-    paddingBottom: 24,
-  },
-  appRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    backgroundColor: "#FFFFFF",
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    borderRadius: 10,
-    marginBottom: 6,
-    borderWidth: 1,
-    borderColor: "#E2E8F0",
-  },
-  appInfo: {
-    flex: 1,
-    marginRight: 12,
-  },
-  appName: {
-    fontSize: 15,
-    fontWeight: "600",
-    color: "#0F172A",
-  },
-  packageName: {
-    fontSize: 12,
-    color: "#64748B",
-    marginTop: 2,
-  },
-  emptyText: {
-    textAlign: "center",
-    color: "#64748B",
-    marginTop: 24,
-    fontSize: 14,
-  },
-});
+export function AppBlockerScreen() {
+  const ui = useUiStyles();
+  if (!isSupported()) {
+    return (
+      <ScreenScroll>
+        <Panel>
+          <Text style={ui.title}>App blocking</Text>
+          <Text style={ui.meta}>App blocking is available in the Jelen Android development build.</Text>
+        </Panel>
+      </ScreenScroll>
+    );
+  }
+  return <BlockingControls />;
+}

@@ -34,6 +34,18 @@ class AppBlockerModule : Module() {
       queryLaunchableApps()
     }
 
+    AsyncFunction("getTodayUsage") {
+      val usage = DeviceUsage(context)
+      if (usage.hasAccess()) usage.today(queryLaunchableApps()) else null
+    }
+
+    AsyncFunction("openUsageAccessSettings") {
+      val intent = Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS).apply {
+        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+      }
+      context.startActivity(intent)
+    }
+
     AsyncFunction("getBlockedApps") {
       BlockerStore.getBlockedPackages(context).sorted()
     }

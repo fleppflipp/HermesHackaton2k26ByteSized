@@ -1,0 +1,75 @@
+.scene {
+  background-color: var(--background);
+}
+
+.headerBackground {
+  background-color: var(--background);
+}
+
+.header {
+  flex-direction: row;
+  align-items: center;
+  padding-horizontal: var(--space-4);
+  padding-vertical: var(--space-2);
+  gap: var(--space-2);
+  min-height: var(--toolbar-height);
+  border-bottom-width: var(--stroke);
+  border-bottom-color: var(--divider);
+}
+
+.title {
+  color: var(--text);
+  font-size: var(--size-title);
+  line-height: var(--line-heading);
+  font-weight: var(--weight-medium);
+}
+
+.mark {
+  width: var(--mark-size);
+  height: var(--mark-size);
+  border-radius: var(--radius-round);
+  border-width: var(--stroke-strong);
+  border-color: var(--primary);
+  border-right-color: var(--clear);
+}
+
+.tabBar {
+  background-color: var(--surface);
+  border-top-width: var(--stroke);
+  border-top-color: var(--divider);
+  min-height: var(--tab-height);
+}
+
+.tab {
+  min-height: var(--touch-size);
+  padding-vertical: var(--space-1);
+}
+
+.tabLabel {
+  font-size: var(--size-caption);
+  line-height: var(--line-caption);
+}
+
+.tabIcon {
+  width: var(--tab-icon-width);
+  min-height: var(--tab-icon-height);
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-card);
+}
+
+.tabIconActive {
+  background-color: var(--active);
+}
+
+.icon {
+  width: var(--size-heading);
+}
+
+.activeText {
+  color: var(--primary);
+}
+
+.inactiveText {
+  color: var(--muted);
+}

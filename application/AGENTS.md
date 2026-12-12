@@ -23,6 +23,17 @@ npx expo install --fix      # fix incompatible package versions
 
 Run lint and typecheck before declaring any task done.
 
+## Jelen UI
+
+- Keep app copy and route paths in English. Put route components in `src/app/`, screen composition in `src/screens/`, reusable UI in `src/components/`, and data access in `src/features/`.
+- Co-locate `*.module.css` files with the screens or components they style. Define colors, typography, spacing, dimensions, and other visual values as custom properties in `src/theme/tokens.css`. Define dark palette overrides under `:root[data-theme="dark"]`. Select the module's `light` or `dark` styles with `useTheme()`.
+- Metro compiles these modules into React Native style objects on mobile and web. Use single local class selectors, React Native style properties in kebab-case, and single CSS variable references such as `padding: var(--space-4)`. Use React state for selected and pressed styles. Pass live layout values, such as a progress width, through the component's style prop.
+- Own usage reads foreground activity for launchable apps from local midnight with Android Usage Access. The app keeps this data on the device. Refresh usage on focus, return from system settings, or pull to refresh.
+- The individual app switches and the master switch use the existing Android blocker store. The Android Accessibility service enforces enabled rules. Usage Access and Accessibility are separate system settings. Test both on an Android development build and rebuild after native module or manifest changes.
+- For group statistics, set `EXPO_PUBLIC_API_URL` to the backend origin and `EXPO_PUBLIC_DEV_USER_ID` to a test profile ID in `application/.env.local`. For an Android emulator with the backend running on the host, use `http://10.0.2.2:8080`. Restart Metro after changing the environment. The group view reads the existing group membership, detail, and statistics endpoints in development.
+- To verify the CSS pipeline after changing Metro or styles, run `npx expo export --platform android`. To verify Android behavior, grant Usage Access, open another app, and return to check its usage. Then enable the Accessibility service, choose a blocked app, and verify that the overlay appears when that app opens.
+- If a Windows native build fails with a dirty Ninja manifest and CMake path-length warnings, build from a short local project path.
+
 ## Navigation & Routing
 
 - Use **Expo Router** for all navigation. Routes live in `src/app/` — every file there is a screen, `_layout.tsx` files define navigators. Keep non-route code (components, hooks, utils) outside `src/app/`.

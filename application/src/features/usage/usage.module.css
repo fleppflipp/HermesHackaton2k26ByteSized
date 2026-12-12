@@ -1,0 +1,56 @@
+.summary {
+  background-color: var(--summary);
+}
+
+.summaryTitle {
+  color: var(--on-summary);
+}
+
+.total {
+  color: var(--on-summary);
+  font-size: var(--size-total);
+  line-height: var(--line-total);
+  font-weight: var(--weight-medium);
+}
+
+.summaryMeta {
+  color: var(--summary-muted);
+}
+
+.usageRow {
+  gap: var(--space-2);
+  padding-vertical: var(--space-3);
+  border-bottom-width: var(--stroke);
+  border-bottom-color: var(--divider);
+}
+
+.line {
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.duration {
+  color: var(--text);
+  font-weight: var(--weight-medium);
+  text-align: right;
+}
+
+.track {
+  height: var(--progress-small);
+  background-color: var(--track);
+  border-radius: var(--radius-track);
+  overflow: hidden;
+}
+
+.fill {
+  height: 100%;
+  background-color: var(--primary);
+}
+
+.member {
+  gap: var(--space-3);
+  padding-top: var(--space-3);
+  padding-bottom: var(--space-4);
+}

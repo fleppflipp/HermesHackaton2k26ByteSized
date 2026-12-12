@@ -1,12 +1,12 @@
 import { Platform } from "react-native";
 import { requireOptionalNativeModule } from "expo-modules-core";
 
-export interface InstalledApp {
+export type InstalledApp = {
   packageName: string;
   appName: string;
-}
+};
 
-interface AppBlockerNativeModule {
+type AppBlockerNativeModule = {
   isAccessibilityServiceEnabled(): Promise<boolean>;
   openAccessibilitySettings(): Promise<void>;
   getInstalledApps(): Promise<InstalledApp[]>;
@@ -15,40 +15,37 @@ interface AppBlockerNativeModule {
   setRuleBlockedApps(packages: string[]): Promise<void>;
   isBlockingEnabled(): Promise<boolean>;
   setBlockingEnabled(enabled: boolean): Promise<void>;
-}
+  getTodayUsage?: () => Promise<AppUsage[] | null>;
+  openUsageAccessSettings?: () => Promise<void>;
+};
+
+export type AppUsage = InstalledApp & { durationSeconds: number };
 
 const nativeModule =
-  Platform.OS === "android"
-    ? requireOptionalNativeModule<AppBlockerNativeModule>("AppBlocker")
-    : null;
+  Platform.OS === "android" ? requireOptionalNativeModule<AppBlockerNativeModule>("AppBlocker") : null;
 
 export function isSupported(): boolean {
   return nativeModule !== null;
 }
 
 export async function isAccessibilityServiceEnabled(): Promise<boolean> {
-  if (!nativeModule) return false;
-  return nativeModule.isAccessibilityServiceEnabled();
+  return (await nativeModule?.isAccessibilityServiceEnabled()) ?? false;
 }
 
 export async function openAccessibilitySettings(): Promise<void> {
-  if (!nativeModule) return;
-  return nativeModule.openAccessibilitySettings();
+  await nativeModule?.openAccessibilitySettings();
 }
 
 export async function getInstalledApps(): Promise<InstalledApp[]> {
-  if (!nativeModule) return [];
-  return nativeModule.getInstalledApps();
+  return (await nativeModule?.getInstalledApps()) ?? [];
 }
 
 export async function getBlockedApps(): Promise<string[]> {
-  if (!nativeModule) return [];
-  return nativeModule.getBlockedApps();
+  return (await nativeModule?.getBlockedApps()) ?? [];
 }
 
 export async function setBlockedApps(packages: string[]): Promise<void> {
-  if (!nativeModule) return;
-  return nativeModule.setBlockedApps(packages);
+  await nativeModule?.setBlockedApps(packages);
 }
 
 /** Replaces the apps blocked by group rules; kept separate from the manual list. */
@@ -58,11 +55,21 @@ export async function setRuleBlockedApps(packages: string[]): Promise<void> {
 }
 
 export async function isBlockingEnabled(): Promise<boolean> {
-  if (!nativeModule) return false;
-  return nativeModule.isBlockingEnabled();
+  return (await nativeModule?.isBlockingEnabled()) ?? false;
 }
 
 export async function setBlockingEnabled(enabled: boolean): Promise<void> {
-  if (!nativeModule) return;
-  return nativeModule.setBlockingEnabled(enabled);
+  await nativeModule?.setBlockingEnabled(enabled);
+}
+
+export function isUsageSupported(): boolean {
+  return typeof nativeModule?.getTodayUsage === "function";
+}
+
+export async function getTodayUsage(): Promise<AppUsage[] | null> {
+  return (await nativeModule?.getTodayUsage?.()) ?? null;
+}
+
+export async function openUsageAccessSettings(): Promise<void> {
+  await nativeModule?.openUsageAccessSettings?.();
 }

@@ -1,0 +1,74 @@
+:root {
+  --background: #f6f7f4;
+  --surface: #e9ede7;
+  --primary: #35684a;
+  --on-primary: #ffffff;
+  --summary: #dceee0;
+  --on-summary: #1d3828;
+  --summary-muted: #3e5b48;
+  --track: #b6cebd;
+  --text: #1c201d;
+  --muted: #545d55;
+  --divider: #d5dad4;
+  --active: #d4e6d8;
+  --input-border: #777f79;
+  --error: #a22620;
+  --clear: transparent;
+
+  --space-0: 0px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --stroke: 1px;
+  --stroke-strong: 2px;
+  --radius-track: 2px;
+  --radius-control: 6px;
+  --radius-card: 8px;
+  --radius-round: 999px;
+
+  --size-caption: 12px;
+  --size-meta: 13px;
+  --size-body: 14px;
+  --size-row: 15px;
+  --size-section: 16px;
+  --size-heading: 20px;
+  --size-title: 22px;
+  --size-total: 38px;
+  --line-caption: 16px;
+  --line-body: 20px;
+  --line-row: 24px;
+  --line-heading: 28px;
+  --line-total: 44px;
+  --weight-medium: 500;
+
+  --content-max: 560px;
+  --toolbar-height: 56px;
+  --tab-height: 60px;
+  --touch-size: 48px;
+  --tab-icon-width: 48px;
+  --tab-icon-height: 28px;
+  --mark-size: 22px;
+  --map-height: 320px;
+  --progress-small: 3px;
+  --pressed-opacity: 0.78;
+}
+
+:root[data-theme="dark"] {
+  --background: #202622;
+  --surface: #2b342e;
+  --primary: #9bceaa;
+  --on-primary: #192d20;
+  --summary: #30483a;
+  --on-summary: #eff9f0;
+  --summary-muted: #c0d7c6;
+  --track: #496051;
+  --text: #edf1ed;
+  --muted: #afbcb2;
+  --divider: #414d45;
+  --active: #3e5948;
+  --input-border: #737d75;
+  --error: #f0a39b;
+}

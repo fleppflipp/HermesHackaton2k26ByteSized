@@ -21,12 +21,14 @@ import {
   viewGroupAvatar,
   viewGroups,
 } from "../controllers/group.controller.js";
+import { createLocationController } from "../controllers/location.controller.js";
 import { avatarBody } from "../middlewares/avatar.middleware.js";
 import type { ProofReviewer } from "../types/social.js";
 
 export function createGroupsRouter(reviewer?: ProofReviewer) {
   const router = Router();
   const activity = createActivityController(reviewer);
+  const locations = createLocationController();
 
   router.get("/", viewGroups);
   router.post("/", addGroup);
@@ -48,6 +50,9 @@ export function createGroupsRouter(reviewer?: ProofReviewer) {
   router.post("/:groupId/rules/evaluate", activity.evaluateRules);
   router.post("/:groupId/usage", logUsage);
   router.get("/:groupId/stats", viewStats);
+  router.get("/:groupId/locations", locations.viewLocations);
+  router.put("/:groupId/locations/me", locations.shareLocation);
+  router.delete("/:groupId/locations/me", locations.stopSharingLocation);
 
   return router;
 }
