@@ -1,10 +1,11 @@
 import { router } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
-import { Text, TextInput, View } from "react-native";
-import { Action, Loading, LoadError, Panel, Section, useUiStyles } from "@/components/ui";
+import { Image, Text, TextInput, View, type ImageSourcePropType } from "react-native";
+import { Action, Loading, LoadError, Panel, PermissionCard, Section, useUiStyles } from "@/components/ui";
 import { getGroups } from "@/features/api";
 import { Choice, useTaskAction } from "@/features/tasks/TaskForms";
 import { useScreenData } from "@/hooks/useScreenData";
+import { useTheme } from "@/theme/useTheme";
 import {
   getInstalledApps,
   isAccessibilityServiceEnabled,
@@ -13,6 +14,7 @@ import {
   type InstalledApp,
 } from "../../../modules/app-blocker";
 import { loadBalance, savePolicy, signed, type Policy } from "./balanceApi";
+import modules from "./BalanceView.module.css";
 import { syncBalances } from "./sync";
 
 export function BalanceView({ detail = false, initialId }: { detail?: boolean; initialId?: string }) {
@@ -28,34 +30,64 @@ export function BalanceView({ detail = false, initialId }: { detail?: boolean; i
   );
   const { state, refresh } = useScreenData(load);
   const ui = useUiStyles();
+  const styles = modules[useTheme()];
   if (state.status === "loading") return <Loading label="Loading balance…" />;
   if (state.status === "error") return <LoadError message="Could not load balance." retry={refresh} />;
   if (state.data.selectedId !== id) return <Loading label="Loading balance…" />;
   const { groups, balance, details, transactions, path, synced, accessibility } = state.data;
   const policy = details.balancePolicy;
+  const canSetUp = !policy && details.role === "owner";
+  const openActivity = () => router.navigate({ pathname: "/balance", params: id ? { groupId: id } : {} });
+  const earnTime = () => router.navigate({ pathname: "/tasks", params: { groupId: id ?? "solo" } });
   return (
     <>
-      <Section title="Screen time balance">
-        <View style={ui.choices}>
-          <Choice label="Solo" selected={!id} onPress={() => setId(undefined)} />
-          {groups.map((g) => (
-            <Choice key={g.id} label={g.name} selected={id === g.id} onPress={() => setId(g.id)} />
-          ))}
-        </View>
-        <Panel>
-          <Text style={ui.title}>{balance ? signed(balance.balanceSeconds) : "Not configured"}</Text>
-          <Text style={ui.meta}>
-            {!policy
-              ? "Set up a balance to start tracking regulated apps."
-              : !policy.enabled
-                ? "Balance tracking is off."
-                : balance && balance.balanceSeconds < 0
-                  ? "Debt carries over until you earn more time."
-                  : balance?.balanceSeconds === 0
-                    ? "No time remaining."
-                    : "Available time carries over across days."}
-          </Text>
-          {policy && (
+      <View style={ui.section}>
+        {groups.length > 0 && (
+          <View style={ui.choices}>
+            <Choice label="Solo" selected={!id} onPress={() => setId(undefined)} />
+            {groups.map((g) => (
+              <Choice key={g.id} label={g.name} selected={id === g.id} onPress={() => setId(g.id)} />
+            ))}
+          </View>
+        )}
+        <Panel style={!detail && styles.hero}>
+          <View style={styles.heroHeading}>
+            <View style={styles.heroCopy}>
+              <Text accessibilityRole="header" style={ui.title}>
+                Screen time balance
+              </Text>
+              <Text style={balance ? ui.value : ui.label}>
+                {balance ? signed(balance.balanceSeconds) : "No balance set"}
+              </Text>
+              {(!policy || !policy.enabled || (balance?.balanceSeconds ?? 0) <= 0) && (
+                <Text style={ui.meta}>
+                  {!policy
+                    ? canSetUp
+                      ? "Choose which apps use your time."
+                      : "Your group hasn’t set up a balance."
+                    : !policy.enabled
+                      ? "Balance tracking is off."
+                      : balance && balance.balanceSeconds < 0
+                        ? "Earn time to cover the difference."
+                        : "No time left to spend."}
+                </Text>
+              )}
+            </View>
+            {!detail && (
+              <Image
+                accessible={false}
+                importantForAccessibility="no"
+                source={require("../../../assets/pipi.webp") as ImageSourcePropType}
+                style={{
+                  width: styles.mascot.width,
+                  height: styles.mascot.height,
+                  flexShrink: styles.mascot.flexShrink,
+                }}
+                resizeMode="contain"
+              />
+            )}
+          </View>
+          {detail && policy && (
             <Text style={ui.meta}>
               {policy.enabled ? `At zero: ${policy.effect} selected apps` : "Disabled"} · {policy.appIds.length} apps
             </Text>
@@ -63,29 +95,37 @@ export function BalanceView({ detail = false, initialId }: { detail?: boolean; i
           {policy?.enabled && synced === null && (
             <Text style={ui.error}>Usage sync failed. Pull to refresh and retry.</Text>
           )}
-          {policy?.enabled && synced === false && (
-            <>
-              <Text style={ui.error}>Usage tracking needs Android Usage Access and a current development build.</Text>
-              <Action label="Open Usage Access settings" onPress={() => void openUsageAccessSettings()} />
-            </>
-          )}
-          {policy?.enabled && policy.effect === "block" && !accessibility && (
-            <Action label="Enable Accessibility blocking" onPress={() => void openAccessibilitySettings()} />
-          )}
           {!detail && (
             <View style={ui.choices}>
               <Action
-                label="View activity"
-                onPress={() => router.navigate({ pathname: "/balance", params: id ? { groupId: id } : {} })}
+                label={canSetUp ? "Set up screen time" : "Earn time"}
+                onPress={canSetUp ? openActivity : earnTime}
               />
               <Action
-                label="Earn time"
-                onPress={() => router.navigate({ pathname: "/tasks", params: { groupId: id ?? "solo" } })}
+                secondary
+                label={canSetUp ? "Earn time" : "View activity"}
+                onPress={canSetUp ? earnTime : openActivity}
               />
             </View>
           )}
         </Panel>
-      </Section>
+      </View>
+      {policy?.enabled && synced === false && (
+        <PermissionCard
+          title="Usage access needed"
+          description="Allow Prezent to measure app use on this device."
+          actionLabel="Open usage settings"
+          openSettings={openUsageAccessSettings}
+        />
+      )}
+      {policy?.enabled && policy.effect === "block" && !accessibility && (
+        <PermissionCard
+          title="App blocking is off"
+          description="Turn on Prezent in Android Accessibility settings."
+          actionLabel="Open accessibility settings"
+          openSettings={openAccessibilitySettings}
+        />
+      )}
       {detail && (
         <>
           {policy && (
@@ -128,15 +168,17 @@ function PolicyEditor({ path, policy, refresh }: { path: string; policy: Policy 
   const [ids, setIds] = useState<string[]>(policy?.appIds ?? []);
   const [minutes, setMinutes] = useState(String(policy?.startingBalanceMinutes ?? 0));
   const [apps, setApps] = useState<InstalledApp[]>([]);
+  const [choosingApps, setChoosingApps] = useState(false);
   const { run, busy, feedback } = useTaskAction(refresh);
   useEffect(() => {
     if (open) void getInstalledApps().then(setApps);
   }, [open]);
-  if (!open) return <Action label="Edit balance policy" onPress={() => setOpen(true)} />;
+  if (!open) return <Action label="Edit balance settings" onPress={() => setOpen(true)} />;
   async function save() {
     if (!ids.length || ids.length > 20) throw new Error("Select between 1 and 20 apps.");
     if (!minutes || Number(minutes) > 10080) throw new Error("Enter a starting balance up to 10,080 minutes.");
     await savePolicy(path, { enabled, effect, appIds: ids, startingBalanceMinutes: Number(minutes) });
+    setChoosingApps(false);
     setOpen(false);
   }
   return (
@@ -151,7 +193,7 @@ function PolicyEditor({ path, policy, refresh }: { path: string; policy: Policy 
           <Choice label="Block" selected={effect === "block"} onPress={() => setEffect("block")} />
           <Choice label="Log" selected={effect === "log"} onPress={() => setEffect("log")} />
         </View>
-        <Text style={ui.meta}>Starting balance in minutes (applies when a member&apos;s balance is first created)</Text>
+        <Text style={ui.meta}>Starting minutes for new members</Text>
         <TextInput
           accessibilityLabel="Starting balance in minutes"
           style={ui.input}
@@ -160,26 +202,32 @@ function PolicyEditor({ path, policy, refresh }: { path: string; policy: Policy 
           keyboardType="number-pad"
         />
         <Text style={ui.meta}>
-          Select regulated apps. Android Usage Access is needed to record usage, and Accessibility is needed for
-          blocking.
+          {ids.length} {ids.length === 1 ? "app" : "apps"} selected
         </Text>
-        {apps.length === 0 && (
-          <Text style={ui.meta}>Installed apps are available in the Android development build.</Text>
+        <Action
+          secondary
+          expanded={choosingApps}
+          label={choosingApps ? "Hide app list" : "Choose apps"}
+          onPress={() => setChoosingApps(!choosingApps)}
+        />
+        {choosingApps && apps.length === 0 && (
+          <Text style={ui.meta}>Find your installed apps in the Prezent Android build.</Text>
         )}
-        {apps.map((app) => (
-          <Choice
-            key={app.packageName}
-            label={app.appName}
-            selected={ids.includes(app.packageName)}
-            onPress={() =>
-              setIds(
-                ids.includes(app.packageName) ? ids.filter((i) => i !== app.packageName) : [...ids, app.packageName],
-              )
-            }
-          />
-        ))}
+        {choosingApps &&
+          apps.map((app) => (
+            <Choice
+              key={app.packageName}
+              label={app.appName}
+              selected={ids.includes(app.packageName)}
+              onPress={() =>
+                setIds(
+                  ids.includes(app.packageName) ? ids.filter((i) => i !== app.packageName) : [...ids, app.packageName],
+                )
+              }
+            />
+          ))}
         {feedback}
-        {!busy && <Action label="Save policy" onPress={() => void run("Saving…", save)} />}
+        {!busy && <Action label="Save settings" onPress={() => void run("Saving…", save)} />}
       </Panel>
     </Section>
   );

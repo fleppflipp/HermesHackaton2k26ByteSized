@@ -1,0 +1,21 @@
+.hero {
+  background-color: var(--hero);
+  border-color: var(--hero-border);
+}
+
+.heroHeading {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.heroCopy {
+  flex: 1;
+  gap: var(--space-1);
+}
+
+.mascot {
+  width: var(--mascot-size);
+  height: var(--mascot-size);
+  flex-shrink: 1;
+}

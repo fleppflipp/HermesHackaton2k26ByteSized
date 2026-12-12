@@ -60,7 +60,7 @@ export function UsageList({
           style={styles.track}
           accessible
           accessibilityRole="progressbar"
-          accessibilityLabel={`${label}'s share of today's usage`}
+          accessibilityLabel={`${label}'s share of recorded usage`}
           accessibilityValue={{ min: 0, max: 100, now: Math.round(percent) }}
         >
           <View style={[styles.fill, { width: `${percent}%` }]} />

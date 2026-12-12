@@ -1,10 +1,10 @@
-import { Text } from "react-native";
+import { Text, View } from "react-native";
 
 import { LoadError, Loading, Panel, PermissionCard, Section, useUiStyles } from "@/components/ui";
 import { useScreenData } from "@/hooks/useScreenData";
 
 import { getTodayUsage, isUsageSupported, openUsageAccessSettings } from "../../../modules/app-blocker";
-import { UsageList, UsageSummary } from "./usageView";
+import { formatDuration, UsageList, UsageSummary } from "./usageView";
 
 async function loadDeviceUsage() {
   if (!isUsageSupported()) {
@@ -56,21 +56,34 @@ export function DeviceUsage({
   if (data.status === "permission") {
     return (
       <PermissionCard
-        title="Today's app usage"
-        description="To see your statistics, grant Prezent usage access in Android settings."
-        actionLabel="Open usage access settings"
+        title="See your app usage"
+        description="Allow Prezent to read app usage in Android settings."
+        actionLabel="Open usage settings"
         openSettings={openUsageAccessSettings}
       />
     );
   }
+  if (!showApps) {
+    return (
+      <Panel>
+        <View style={ui.inlineSummary}>
+          <View style={ui.rowCopy}>
+            <Text accessibilityRole="header" style={ui.title}>
+              Used today
+            </Text>
+            <Text style={ui.meta}>On this device</Text>
+          </View>
+          <Text style={ui.title}>{formatDuration(data.total)}</Text>
+        </View>
+      </Panel>
+    );
+  }
   return (
     <>
-      <UsageSummary title="Today's total" seconds={data.total} caption="App usage on this device" />
-      {showApps && (
-        <Section title="Usage by app">
-          <UsageList apps={data.apps} total={data.total} />
-        </Section>
-      )}
+      <UsageSummary title="Used today" seconds={data.total} caption="On this device" />
+      <Section title="Usage by app">
+        <UsageList apps={data.apps} total={data.total} />
+      </Section>
     </>
   );
 }

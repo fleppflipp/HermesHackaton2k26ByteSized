@@ -35,6 +35,7 @@ function Verdict({
   const ui = useUiStyles();
   const { busy, feedback, run } = useTaskAction(refresh);
   const [show, setShow] = useState(false);
+  const [detailsOpen, setDetailsOpen] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [image, setImage] = useState<string>();
   const [failed, setFailed] = useState(false);
@@ -58,43 +59,62 @@ function Verdict({
   }, [show, path, proof]);
   const label =
     status === "approved"
-      ? "Completed · " + taskSnapshot.rewardMinutes + " min earned"
+      ? "Completed"
       : status === "rejected"
-        ? "Proof rejected"
+        ? "Proof needs another try"
         : waiting
           ? "Waiting for members"
-          : "AI review pending";
+          : "Waiting for AI review";
   return (
     <>
       <Text accessibilityLiveRegion="polite" style={[ui.label, status === "rejected" ? ui.error : ui.accent]}>
         {label}
       </Text>
-      {proof.type === "step_count" ? (
-        <Text style={ui.meta}>
-          {proof.stepCount} steps · Target {taskSnapshot.minSteps}
-        </Text>
-      ) : (
-        <Text style={ui.meta}>
-          AI review · {aiStatus}
-          {item.aiConfidence ? " · " + item.aiConfidence + " confidence" : ""}
-        </Text>
-      )}
-      {proof.type !== "step_count" && item.aiReason && <Text style={ui.body}>{item.aiReason}</Text>}
       {waiting && (
         <Text style={ui.meta}>
           {approvedByUserIds.length} of {taskSnapshot.minMemberApprovals} approvals{voted ? " · You approved" : ""}
         </Text>
       )}
+      {proof.type === "step_count" && (
+        <Text style={ui.meta}>
+          {proof.stepCount} steps · Target {taskSnapshot.minSteps}
+        </Text>
+      )}
       {media && (
-        <Action
-          label={show ? "Hide proof" : "Preview"}
-          onPress={() => {
-            setShow(!show);
-            setImage(undefined);
-            setLoaded(false);
-            setFailed(false);
-          }}
-        />
+        <>
+          <Action
+            secondary
+            expanded={detailsOpen}
+            label={detailsOpen ? "Hide review details" : "See review details"}
+            onPress={() => {
+              setDetailsOpen(!detailsOpen);
+              setShow(false);
+              setImage(undefined);
+              setLoaded(false);
+              setFailed(false);
+            }}
+          />
+          {detailsOpen && (
+            <>
+              <Text style={ui.meta}>
+                AI review · {aiStatus}
+                {item.aiConfidence ? " · " + item.aiConfidence + " confidence" : ""}
+              </Text>
+              {item.aiReason && <Text style={ui.body}>{item.aiReason}</Text>}
+              <Action
+                secondary
+                expanded={show}
+                label={show ? "Hide proof" : "View proof"}
+                onPress={() => {
+                  setShow(!show);
+                  setImage(undefined);
+                  setLoaded(false);
+                  setFailed(false);
+                }}
+              />
+            </>
+          )}
+        </>
       )}
       {show && failed && <Text style={[ui.body, ui.error]}>Could not display this proof. Close it and retry.</Text>}
       {show && !failed && !loaded && <Loading label="Loading proof..." />}
@@ -187,8 +207,10 @@ function TaskList({ id, select }: { id?: string; select: (id?: string) => void }
         </View>
       )}
       <Panel>
-        <Text style={ui.title}>{done.reduce((sum, s) => sum + s.taskSnapshot.rewardMinutes, 0)} min earned</Text>
-        <Text style={ui.meta}>From completed one-time tasks and today’s daily tasks (UTC)</Text>
+        <Text accessibilityRole="header" style={ui.title}>
+          {done.reduce((sum, s) => sum + s.taskSnapshot.rewardMinutes, 0)} min earned
+        </Text>
+        <Text style={ui.meta}>One-time tasks and today’s daily tasks (UTC)</Text>
         {owner && <NewTask path={path} refresh={refresh} others={members.length - 1} />}
       </Panel>
       {inbox.length > 0 && (
@@ -222,10 +244,13 @@ function TaskList({ id, select }: { id?: string; select: (id?: string) => void }
             const criteria = item && item.status !== "rejected" ? item.taskSnapshot : task;
             return (
               <Panel key={task._id}>
-                <Text style={ui.title}>{criteria.title}</Text>
+                <View style={ui.inlineSummary}>
+                  <Text style={[ui.title, ui.rowCopy]}>{criteria.title}</Text>
+                  <Text style={[ui.label, ui.accent]}>+{criteria.rewardMinutes} min</Text>
+                </View>
                 <Text style={ui.body}>{criteria.description}</Text>
                 <Text style={ui.meta}>
-                  {task.cadence === "daily" ? "Daily" : "One-time"} · {criteria.rewardMinutes} min
+                  {task.cadence === "daily" ? "Daily" : "One-time"}
                   {criteria.minSteps ? " · " + criteria.minSteps + " steps" : ""}
                   {criteria.minMemberApprovals
                     ? " · " +
