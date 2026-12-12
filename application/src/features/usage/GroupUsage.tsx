@@ -13,22 +13,22 @@ function GroupDetails({ group }: { group: Group }) {
   const { state, refresh } = useScreenData(load);
 
   if (state.status === "loading") {
-    return <Loading label="Csoportstatisztika betöltése…" />;
+    return <Loading label="Loading group statistics…" />;
   }
   if (state.status === "error") {
-    return <LoadError message="A csoportstatisztika betöltése nem sikerült." retry={refresh} />;
+    return <LoadError message="Could not load group statistics." retry={refresh} />;
   }
   const { total, members, locationLogs } = state.data;
   return (
     <>
-      <UsageSummary title={`${group.name} · Ma`} seconds={total} caption="Naplózott alkalmazáshasználat" />
-      <Section title="Használat tagonként">
+      <UsageSummary title={`${group.name} · Today`} seconds={total} caption="Logged app usage" />
+      <Section title="Usage by member">
         {members.map(({ id, ...member }) => (
           <MemberUsage key={id} {...member} />
         ))}
       </Section>
-      <Section title="Helyszínen naplózott használat">
-        {locationLogs.length === 0 && <Text style={ui.meta}>Ma nincs helyszíni bejegyzés.</Text>}
+      <Section title="Usage logged by location">
+        {locationLogs.length === 0 && <Text style={ui.meta}>No usage logged by location today.</Text>}
         {locationLogs.map((entry) => (
           <View key={entry.id} style={ui.row}>
             <View style={ui.rowCopy}>
@@ -54,11 +54,11 @@ function ConfiguredGroupUsage() {
 
   return (
     <ScreenScroll refreshing={refreshing} onRefresh={refresh}>
-      {state.status === "loading" && <Loading label="Csoportok betöltése…" />}
-      {state.status === "error" && <LoadError message="A csoportok betöltése nem sikerült." retry={refresh} />}
-      {state.status === "ready" && !group && <Text style={ui.meta}>Még nincs csoportod.</Text>}
+      {state.status === "loading" && <Loading label="Loading groups…" />}
+      {state.status === "error" && <LoadError message="Could not load groups." retry={refresh} />}
+      {state.status === "ready" && !group && <Text style={ui.meta}>You have no groups yet.</Text>}
       {groups.length > 1 && (
-        <Section title="Csoport kiválasztása">
+        <Section title="Select a group">
           {groups.map(({ id, name }) => (
             <Pressable
               key={id}
@@ -85,8 +85,8 @@ export function GroupUsage() {
   return (
     <ScreenScroll>
       <Panel>
-        <Text style={ui.title}>Csoportstatisztika</Text>
-        <Text style={ui.meta}>A megjelenítéshez csatlakoztasd a fejlesztői API-t és a tesztprofilt.</Text>
+        <Text style={ui.title}>Group statistics</Text>
+        <Text style={ui.meta}>Connect the development API and a test profile to view group statistics.</Text>
       </Panel>
     </ScreenScroll>
   );

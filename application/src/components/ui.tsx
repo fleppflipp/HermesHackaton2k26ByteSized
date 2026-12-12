@@ -93,7 +93,7 @@ export function LoadError({ message, retry }: { message: string; retry: () => vo
       <Text accessibilityRole="alert" style={[styles.body, styles.error]}>
         {message}
       </Text>
-      <Action label="Újrapróbálkozás" onPress={retry} />
+      <Action label="Retry" onPress={retry} />
     </Panel>
   );
 }
@@ -120,7 +120,7 @@ export function PermissionCard({
       <Text style={styles.meta}>{description}</Text>
       {failed && (
         <Text accessibilityRole="alert" style={[styles.meta, styles.error]}>
-          A rendszerbeállítások megnyitása nem sikerült.
+          Could not open system settings.
         </Text>
       )}
       <Action

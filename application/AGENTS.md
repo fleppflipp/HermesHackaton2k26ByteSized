@@ -25,7 +25,7 @@ Run lint and typecheck before declaring any task done.
 
 ## Jelen UI
 
-- Use `ui-preview/jelen.html` at the repository root as the UI reference. Keep the Hungarian interface and route components in `src/app/`. Put screen composition in `src/screens/`, reusable UI in `src/components/`, and data access in `src/features/`.
+- Keep app copy and route paths in English. Put route components in `src/app/`, screen composition in `src/screens/`, reusable UI in `src/components/`, and data access in `src/features/`.
 - Co-locate `*.module.css` files with the screens or components they style. Define colors, typography, spacing, dimensions, and other visual values as custom properties in `src/theme/tokens.css`. Define dark palette overrides under `:root[data-theme="dark"]`. Select the module's `light` or `dark` styles with `useTheme()`.
 - Metro compiles these modules into React Native style objects on mobile and web. Use single local class selectors, React Native style properties in kebab-case, and single CSS variable references such as `padding: var(--space-4)`. Use React state for selected and pressed styles. Pass live layout values, such as a progress width, through the component's style prop.
 - Own usage reads foreground activity for launchable apps from local midnight with Android Usage Access. The app keeps this data on the device. Refresh usage on focus, return from system settings, or pull to refresh.

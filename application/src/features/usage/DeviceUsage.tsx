@@ -39,35 +39,35 @@ export function DeviceUsage({
   const ui = useUiStyles();
   const { state, refresh } = usage;
   if (state.status === "loading") {
-    return <Loading label="Használati adatok betöltése…" />;
+    return <Loading label="Loading usage data…" />;
   }
   if (state.status === "error") {
-    return <LoadError message="A mai használati adatok betöltése nem sikerült." retry={refresh} />;
+    return <LoadError message="Could not load today's usage data." retry={refresh} />;
   }
   const { data } = state;
   if (data.status === "unavailable") {
     return (
       <Panel>
-        <Text style={ui.title}>Mai alkalmazáshasználat</Text>
-        <Text style={ui.meta}>Az eszközhasználat a Jelen androidos fejlesztői buildjében érhető el.</Text>
+        <Text style={ui.title}>Today&apos;s app usage</Text>
+        <Text style={ui.meta}>Device usage is available in the Jelen Android development build.</Text>
       </Panel>
     );
   }
   if (data.status === "permission") {
     return (
       <PermissionCard
-        title="Mai alkalmazáshasználat"
-        description="A statisztikához engedélyezd a Jelen hozzáférését az alkalmazáshasználati adatokhoz az Android beállításaiban."
-        actionLabel="Használati hozzáférés"
+        title="Today's app usage"
+        description="To see your statistics, grant Jelen usage access in Android settings."
+        actionLabel="Open usage access settings"
         openSettings={openUsageAccessSettings}
       />
     );
   }
   return (
     <>
-      <UsageSummary title="Mai összesítés" seconds={data.total} caption="Alkalmazáshasználat ezen az eszközön" />
+      <UsageSummary title="Today's total" seconds={data.total} caption="App usage on this device" />
       {showApps && (
-        <Section title="Használat apponként">
+        <Section title="Usage by app">
           <UsageList apps={data.apps} total={data.total} />
         </Section>
       )}

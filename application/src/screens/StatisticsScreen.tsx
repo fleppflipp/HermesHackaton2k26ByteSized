@@ -9,8 +9,8 @@ import { useTheme } from "@/theme/useTheme";
 import modules from "./StatisticsScreen.module.css";
 
 const scopes = [
-  { id: "own", label: "Saját" },
-  { id: "group", label: "Csoport" },
+  { id: "own", label: "My usage" },
+  { id: "group", label: "Group" },
 ] as const;
 
 function OwnUsage() {
@@ -29,7 +29,7 @@ export function StatisticsScreen() {
 
   return (
     <View style={ui.scroll}>
-      <View accessibilityRole="tablist" accessibilityLabel="Statisztika nézete" style={styles.segments}>
+      <View accessibilityRole="tablist" accessibilityLabel="Statistics view" style={styles.segments}>
         {scopes.map(({ id, label }) => (
           <Pressable
             key={id}

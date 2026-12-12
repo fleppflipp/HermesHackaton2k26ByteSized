@@ -7,15 +7,15 @@ import modules from "./usage.module.css";
 
 export function formatDuration(seconds: number): string {
   if (seconds > 0 && seconds < 1) {
-    return "<1 mp";
+    return "<1 s";
   }
   const wholeSeconds = Math.floor(seconds);
   const hours = Math.floor(wholeSeconds / 3600);
   const minutes = Math.floor((wholeSeconds % 3600) / 60);
   if (hours > 0) {
-    return minutes > 0 ? `${hours} ó ${minutes} perc` : `${hours} ó`;
+    return minutes > 0 ? `${hours} h ${minutes} min` : `${hours} h`;
   }
-  return minutes > 0 ? `${minutes} perc` : wholeSeconds > 0 ? `${wholeSeconds} mp` : "0 perc";
+  return minutes > 0 ? `${minutes} min` : wholeSeconds > 0 ? `${wholeSeconds} s` : "0 min";
 }
 
 export function UsageSummary({ title, seconds, caption }: { title: string; seconds: number; caption: string }) {
@@ -37,7 +37,7 @@ type AppDuration = { id: string; label: string; durationSeconds: number };
 export function UsageList({
   apps,
   total,
-  emptyLabel = "Ma még nincs rögzített alkalmazáshasználat.",
+  emptyLabel = "No app usage recorded today.",
 }: {
   apps: AppDuration[];
   total: number;
@@ -60,7 +60,7 @@ export function UsageList({
           style={styles.track}
           accessible
           accessibilityRole="progressbar"
-          accessibilityLabel={`${label} aránya a mai használatban`}
+          accessibilityLabel={`${label}'s share of today's usage`}
           accessibilityValue={{ min: 0, max: 100, now: Math.round(percent) }}
         >
           <View style={[styles.fill, { width: `${percent}%` }]} />
@@ -88,12 +88,12 @@ export function MemberUsage({
   return (
     <View style={styles.member}>
       <Section title={name}>
-        <Text style={ui.body}>{formatDuration(total)} használat</Text>
+        <Text style={ui.body}>{formatDuration(total)} of usage</Text>
         <Text style={ui.meta}>
-          {earnedMinutes} perc megszerezve · {tasksCompleted} teljesített feladat
+          {earnedMinutes} min earned · {tasksCompleted} {tasksCompleted === 1 ? "task" : "tasks"} completed
         </Text>
       </Section>
-      <UsageList apps={apps} total={total} emptyLabel="Ma nincs naplózott használat." />
+      <UsageList apps={apps} total={total} emptyLabel="No usage logged today." />
     </View>
   );
 }

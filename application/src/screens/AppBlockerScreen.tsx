@@ -41,18 +41,18 @@ function BlockingControls() {
     return (
       <ScreenScroll>
         {state.status === "loading" ? (
-          <Loading label="Saját szabályok betöltése…" />
+          <Loading label="Loading personal rules…" />
         ) : (
-          <LoadError message="A blokkolási beállítások betöltése nem sikerült." retry={refresh} />
+          <LoadError message="Could not load blocking settings." retry={refresh} />
         )}
       </ScreenScroll>
     );
   }
 
   const { apps, blockedPackages, enabled, serviceEnabled } = state.data;
-  const term = query.trim().toLocaleLowerCase("hu-HU");
+  const term = query.trim().toLowerCase();
   const filteredApps = apps.filter(({ appName, packageName }) =>
-    `${appName} ${packageName}`.toLocaleLowerCase("hu-HU").includes(term),
+    `${appName} ${packageName}`.toLowerCase().includes(term),
   );
   const configuredCount = apps.filter(({ packageName }) => blockedPackages.has(packageName)).length;
   const unavailable = saving || refreshing;
@@ -72,14 +72,15 @@ function BlockingControls() {
             <View style={styles.controlRow}>
               <View style={ui.rowCopy}>
                 <Text accessibilityRole="header" style={ui.title}>
-                  Alkalmazásblokkolás
+                  App blocking
                 </Text>
                 <Text style={ui.meta}>
-                  {enabled && serviceEnabled ? "Aktív" : "Inaktív"} · {configuredCount} alkalmazás kijelölve
+                  {enabled && serviceEnabled ? "Active" : "Inactive"} · {configuredCount}{" "}
+                  {configuredCount === 1 ? "app" : "apps"} selected
                 </Text>
               </View>
               <Switch
-                accessibilityLabel="Alkalmazásblokkolás"
+                accessibilityLabel="App blocking"
                 value={enabled}
                 disabled={unavailable}
                 trackColor={trackColor}
@@ -88,29 +89,29 @@ function BlockingControls() {
                 }}
               />
             </View>
-            <Text style={ui.meta}>Bekapcsolva megakadályozza a kijelölt alkalmazások használatát.</Text>
+            <Text style={ui.meta}>When enabled, this blocks access to the selected apps.</Text>
           </Panel>
           {!serviceEnabled && (
             <PermissionCard
-              title="Kisegítő lehetőségek"
-              description="Az Android beállításaiban engedélyezd a Jelen blokkolási szolgáltatását."
-              actionLabel="Kisegítő beállítások"
+              title="Accessibility"
+              description="Enable Jelen's app blocking service in Android settings."
+              actionLabel="Open accessibility settings"
               openSettings={openAccessibilitySettings}
             />
           )}
           {saveError && (
             <Text accessibilityRole="alert" style={[ui.body, ui.error]}>
-              A beállítás mentése nem sikerült. Próbáld meg újra.
+              Could not save your settings. Try again.
             </Text>
           )}
           <View style={styles.search}>
             <Text accessibilityRole="header" style={ui.title}>
-              Telepített alkalmazások
+              Installed apps
             </Text>
             <TextInput
               style={styles.input}
-              accessibilityLabel="Keresés a telepített alkalmazások között"
-              placeholder="Alkalmazás keresése"
+              accessibilityLabel="Search installed apps"
+              placeholder="Search apps"
               placeholderTextColor={ui.meta.color}
               value={query}
               onChangeText={setQuery}
@@ -129,7 +130,7 @@ function BlockingControls() {
             </Text>
           </View>
           <Switch
-            accessibilityLabel={`${item.appName} blokkolása`}
+            accessibilityLabel={`Block ${item.appName}`}
             value={blockedPackages.has(item.packageName)}
             disabled={unavailable}
             trackColor={trackColor}
@@ -146,9 +147,7 @@ function BlockingControls() {
         </View>
       )}
       ListEmptyComponent={
-        <Text style={ui.meta}>
-          {term ? "Nincs a keresésnek megfelelő alkalmazás." : "Nincs megjeleníthető telepített alkalmazás."}
-        </Text>
+        <Text style={ui.meta}>{term ? "No apps match your search." : "No installed apps to show."}</Text>
       }
     />
   );
@@ -160,8 +159,8 @@ export function AppBlockerScreen() {
     return (
       <ScreenScroll>
         <Panel>
-          <Text style={ui.title}>Alkalmazásblokkolás</Text>
-          <Text style={ui.meta}>A blokkolás a Jelen androidos fejlesztői buildjében érhető el.</Text>
+          <Text style={ui.title}>App blocking</Text>
+          <Text style={ui.meta}>App blocking is available in the Jelen Android development build.</Text>
         </Panel>
       </ScreenScroll>
     );

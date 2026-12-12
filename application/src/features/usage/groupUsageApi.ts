@@ -58,7 +58,7 @@ export async function getTodayGroupUsage(groupId: string, signal: AbortSignal) {
     get<GroupStats>(`${groupPath}/stats?${window.toString()}`, signal),
   ]);
   const names = new Map(details.members.map((member) => [member.userId, member.profile?.displayName]));
-  const nameFor = (id: string) => (id === userId ? "Saját használat" : (names.get(id) ?? "Csoporttag"));
+  const nameFor = (id: string) => (id === userId ? "You" : (names.get(id) ?? "Group member"));
 
   return {
     total: stats.members.reduce((seconds, member) => seconds + member.screenTimeSeconds, 0),
@@ -72,8 +72,8 @@ export async function getTodayGroupUsage(groupId: string, signal: AbortSignal) {
     })),
     locationLogs: stats.wallOfShame.map((entry) => ({
       id: `${entry.ruleId}/${entry.userId}/${entry.appId}`,
-      title: entry.ruleName ?? "Helyszíni szabály",
-      member: entry.userId === userId ? "Te" : nameFor(entry.userId),
+      title: entry.ruleName ?? "Location rule",
+      member: nameFor(entry.userId),
       app: entry.appId,
       seconds: entry.durationSeconds,
     })),

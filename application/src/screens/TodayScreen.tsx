@@ -30,13 +30,9 @@ export function TodayScreen() {
   return (
     <ScreenScroll refreshing={usage.refreshing} onRefresh={usage.refresh}>
       <DeviceUsage usage={usage} />
-      <Section title="Áttekintés">
-        <NavigationRow href="/statisztika" label="Statisztika" caption="Mai használat apponként" />
-        <NavigationRow
-          href="/sajat-szabalyok"
-          label="Saját szabályok"
-          caption="Alkalmazások blokkolása ezen az eszközön"
-        />
+      <Section title="Overview">
+        <NavigationRow href="/statistics" label="Statistics" caption="Today's usage by app" />
+        <NavigationRow href="/personal-rules" label="Personal rules" caption="Block apps on this device" />
       </Section>
     </ScreenScroll>
   );

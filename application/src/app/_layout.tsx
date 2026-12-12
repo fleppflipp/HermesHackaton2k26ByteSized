@@ -8,17 +8,17 @@ import modules from "@/components/navigation.module.css";
 import { useTheme } from "@/theme/useTheme";
 
 const destinations = [
-  { route: "index", label: "Ma", title: "Jelen", brand: true, icon: { ios: "house", android: "home", web: "home" } },
+  { route: "index", label: "Today", title: "Jelen", brand: true, icon: { ios: "house", android: "home", web: "home" } },
   {
-    route: "statisztika",
-    label: "Statisztika",
-    title: "Statisztika",
+    route: "statistics",
+    label: "Statistics",
+    title: "Statistics",
     icon: { ios: "chart.bar", android: "bar_chart", web: "bar_chart" },
   },
   {
-    route: "sajat-szabalyok",
-    label: "Saját szabályok",
-    title: "Saját szabályok",
+    route: "personal-rules",
+    label: "Personal rules",
+    title: "Personal rules",
     icon: { ios: "hand.raised", android: "block", web: "block" },
   },
 ] satisfies { route: string; label: string; title: string; brand?: boolean; icon: SymbolViewProps["name"] }[];
