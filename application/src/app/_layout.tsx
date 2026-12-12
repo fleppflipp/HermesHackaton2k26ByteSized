@@ -1,14 +1,20 @@
 import { Tabs } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { SymbolView, type SymbolViewProps } from "expo-symbols";
-import { Image, Text, View } from "react-native";
+import { Image, Text, View, type ImageSourcePropType } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import modules from "@/components/navigation.module.css";
 import { useTheme } from "@/theme/useTheme";
 
 const destinations = [
-  { route: "index", label: "Today", title: "Prezent", brand: true, icon: { ios: "house", android: "home", web: "home" } },
+  {
+    route: "index",
+    label: "Today",
+    title: "Prezent",
+    brand: true,
+    icon: { ios: "house", android: "home", web: "home" },
+  },
   {
     route: "tasks",
     label: "Tasks",
@@ -32,6 +38,7 @@ const destinations = [
 export default function RootLayout() {
   const theme = useTheme();
   const styles = modules[theme];
+  const { width, height, borderRadius } = styles.mark;
 
   return (
     <>
@@ -60,7 +67,13 @@ export default function RootLayout() {
               header: () => (
                 <SafeAreaView edges={["top", "left", "right"]} style={styles.headerBackground}>
                   <View style={styles.header}>
-                    {brand && <Image accessible={false} source={require("../../assets/prezent-logo-mark.png")} style={styles.mark} />}
+                    {brand && (
+                      <Image
+                        accessible={false}
+                        source={require("../../assets/prezent-logo-mark.png") as ImageSourcePropType}
+                        style={{ width, height, borderRadius }}
+                      />
+                    )}
                     <Text accessibilityRole="header" style={styles.title}>
                       {title}
                     </Text>
