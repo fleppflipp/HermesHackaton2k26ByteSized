@@ -12,6 +12,7 @@ interface AppBlockerNativeModule {
   getInstalledApps(): Promise<InstalledApp[]>;
   getBlockedApps(): Promise<string[]>;
   setBlockedApps(packages: string[]): Promise<void>;
+  setRuleBlockedApps(packages: string[]): Promise<void>;
   isBlockingEnabled(): Promise<boolean>;
   setBlockingEnabled(enabled: boolean): Promise<void>;
 }
@@ -48,6 +49,12 @@ export async function getBlockedApps(): Promise<string[]> {
 export async function setBlockedApps(packages: string[]): Promise<void> {
   if (!nativeModule) return;
   return nativeModule.setBlockedApps(packages);
+}
+
+/** Replaces the apps blocked by group rules; kept separate from the manual list. */
+export async function setRuleBlockedApps(packages: string[]): Promise<void> {
+  if (!nativeModule) return;
+  return nativeModule.setRuleBlockedApps(packages);
 }
 
 export async function isBlockingEnabled(): Promise<boolean> {

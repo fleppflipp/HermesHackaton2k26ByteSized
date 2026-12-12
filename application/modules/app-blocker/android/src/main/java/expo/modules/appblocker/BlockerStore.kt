@@ -4,11 +4,13 @@ import android.content.Context
 import android.content.SharedPreferences
 
 /**
- * Persistent storage for the app blocker's enabled state and blocked package list.
+ * Persistent storage for the app blocker's enabled state and blocked package lists.
+ * Manual blocks (Blocker tab) and rule blocks (backend sync) are stored separately so neither overwrites the other.
  */
 internal object BlockerStore {
   private const val PREFS_NAME = "app_blocker_prefs"
   private const val KEY_BLOCKED_PACKAGES = "blocked_packages"
+  private const val KEY_RULE_BLOCKED_PACKAGES = "rule_blocked_packages"
   private const val KEY_BLOCKING_ENABLED = "blocking_enabled"
 
   private fun prefs(context: Context): SharedPreferences =
@@ -29,8 +31,17 @@ internal object BlockerStore {
   }
 
   @Synchronized
+  fun setRuleBlockedPackages(context: Context, packages: Collection<String>) {
+    prefs(context)
+      .edit()
+      .putStringSet(KEY_RULE_BLOCKED_PACKAGES, packages.toSet())
+      .apply()
+  }
+
+  @Synchronized
   fun isPackageBlocked(context: Context, packageName: String): Boolean {
-    return getBlockedPackages(context).contains(packageName)
+    val ruleBlocked = prefs(context).getStringSet(KEY_RULE_BLOCKED_PACKAGES, emptySet()) ?: emptySet()
+    return packageName in ruleBlocked || getBlockedPackages(context).contains(packageName)
   }
 
   @Synchronized

@@ -1,10 +1,11 @@
 import { StatusBar } from "expo-status-bar";
-import { useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { useEffect, useState } from "react";
+import { AppState, Pressable, StyleSheet, Text, View } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 
 import { AppBlockerScreen } from "@/screens/AppBlockerScreen";
 import { AppUsageScreen } from "@/screens/AppUsageScreen";
+import { startBackgroundSync, syncNow } from "@/sync/backgroundLocation";
 
 const tabs = [
   { key: "usage", label: "Usage" },
@@ -13,6 +14,16 @@ const tabs = [
 
 export default function App() {
   const [tab, setTab] = useState<(typeof tabs)[number]["key"]>("usage");
+
+  useEffect(() => {
+    void startBackgroundSync()
+      .then(syncNow)
+      .catch((error: unknown) => console.warn("Background sync setup failed", error));
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state === "active") void syncNow();
+    });
+    return () => subscription.remove();
+  }, []);
 
   return (
     <SafeAreaProvider>

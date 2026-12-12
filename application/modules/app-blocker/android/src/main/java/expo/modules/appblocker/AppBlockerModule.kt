@@ -42,6 +42,10 @@ class AppBlockerModule : Module() {
       BlockerStore.setBlockedPackages(context, packages)
     }
 
+    AsyncFunction("setRuleBlockedApps") { packages: List<String> ->
+      BlockerStore.setRuleBlockedPackages(context, packages)
+    }
+
     AsyncFunction("isBlockingEnabled") {
       BlockerStore.isBlockingEnabled(context)
     }
