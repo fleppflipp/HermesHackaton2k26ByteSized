@@ -197,7 +197,12 @@ export default function RootLayout() {
               ),
               tabBarIcon: ({ focused, color }) => (
                 <View style={[styles.tabIcon, focused && styles.tabIconActive]}>
-                  <SymbolView accessible={false} name={icon} tintColor={color} size={Number(styles.icon.width)} />
+                  <SymbolView
+                    accessible={false}
+                    name={icon}
+                    tintColor={focused ? styles.tabIconActiveColor.color : color}
+                    size={Number(styles.icon.width)}
+                  />
                 </View>
               ),
             }}

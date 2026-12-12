@@ -76,11 +76,15 @@ export function GroupUsage() {
             <Pressable
               key={id}
               accessibilityRole="radio"
+              accessibilityLabel={name}
               accessibilityState={{ checked: id === group?.id }}
               style={({ pressed }) => [ui.row, pressed && ui.pressed]}
               onPress={() => setSelectedId(id)}
             >
-              <Text style={[ui.label, id === group?.id && ui.accent]}>{name}</Text>
+              <View style={ui.rowCopy}>
+                <Text style={[ui.label, id === group?.id && ui.accent]}>{name}</Text>
+              </View>
+              {id === group?.id && <Text style={ui.accent}>✓</Text>}
             </Pressable>
           ))}
         </Section>

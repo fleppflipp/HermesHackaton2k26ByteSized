@@ -1,6 +1,6 @@
 import { router, useFocusEffect, type Href } from "expo-router";
 import { useCallback } from "react";
-import { AppState, Pressable, Text, View } from "react-native";
+import { AppState, I18nManager, Pressable, Text, View } from "react-native";
 
 import { ScreenScroll, Section, useUiStyles } from "@/components/ui";
 import { isApiConfigured } from "@/features/api";
@@ -22,7 +22,7 @@ function NavigationRow({ href, label, caption }: { href: Href; label: string; ca
         <Text style={ui.label}>{label}</Text>
         <Text style={ui.meta}>{caption}</Text>
       </View>
-      <Text accessible={false} style={ui.accent}>
+      <Text accessible={false} style={[ui.accent, I18nManager.isRTL && { transform: [{ scaleX: -1 }] }]}>
         ›
       </Text>
     </Pressable>

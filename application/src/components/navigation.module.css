@@ -56,7 +56,11 @@
 }
 
 .tabIconActive {
-  background-color: var(--active);
+  background-color: var(--tab-active);
+}
+
+.tabIconActiveColor {
+  color: var(--on-tab-active);
 }
 
 .icon {
