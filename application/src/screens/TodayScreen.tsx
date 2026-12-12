@@ -1,14 +1,17 @@
 import { useFocusEffect } from "expo-router";
 import { useCallback } from "react";
-import { AppState } from "react-native";
+import { Alert, AppState, Platform } from "react-native";
 
-import { ScreenScroll } from "@/components/ui";
+import { Action, ScreenScroll } from "@/components/ui";
 import { BalanceView } from "@/features/balance/BalanceView";
 import { syncBalances } from "@/features/balance/sync";
+import { pushConfigured, registerPush, sendTestNotification } from "@/features/notifications/notifications";
+import { userId } from "@/features/api";
 import { DeviceUsage, useDeviceUsage } from "@/features/usage/DeviceUsage";
 
 export function TodayScreen() {
   const usage = useDeviceUsage();
+  const currentUserId = userId;
   useFocusEffect(
     useCallback(() => {
       const sync = () => {
@@ -23,6 +26,20 @@ export function TodayScreen() {
   );
   return (
     <ScreenScroll refreshing={usage.refreshing} onRefresh={usage.refresh}>
+      {pushConfigured && currentUserId && (
+        <Action
+          secondary
+          label="Enable notifications"
+          onPress={() =>
+            void registerPush(currentUserId, true).catch(() =>
+              Alert.alert("Could not enable notifications", "Check your connection and try again."),
+            )
+          }
+        />
+      )}
+      {__DEV__ && Platform.OS === "android" && (
+        <Action secondary label="Send test notification" onPress={() => void sendTestNotification()} />
+      )}
       <BalanceView />
       <DeviceUsage usage={usage} />
     </ScreenScroll>

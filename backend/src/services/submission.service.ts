@@ -7,6 +7,7 @@ import type { GroupTask, ProofReviewer, ProofVerdict, TaskProof, TaskSubmission 
 import { creditTaskReward } from "./balance.service.js";
 import { findTask, requireMembership } from "./group.service.js";
 import { claimProofFile, loadReviewMedia } from "./proofFile.service.js";
+import { queuePushSafely } from "./push.service.js";
 
 type StoredSubmission = TaskSubmission & { _id: Types.ObjectId };
 
@@ -22,6 +23,11 @@ async function requireSubmission(groupId: Types.ObjectId, submissionId: Types.Ob
   const submission = await findSubmission(groupId, submissionId);
   if (!submission) throw new AppError(404, "Submission not found", "SUBMISSION_NOT_FOUND");
   return submission;
+}
+
+export async function getSubmission(groupId: Types.ObjectId, submissionId: Types.ObjectId, userId: Types.ObjectId) {
+  await requireMembership(groupId, userId);
+  return requireSubmission(groupId, submissionId);
 }
 
 export async function listSubmissions(
@@ -83,6 +89,29 @@ export function createSubmissionService(reviewer?: ProofReviewer) {
         submission.userId,
         submission._id,
         updated.taskSnapshot.rewardMinutes,
+      );
+      await queuePushSafely(submission.groupId, [submission.userId], "task_approved", submission._id.toString(), {
+        submissionId: submission._id,
+        attempt: submission.attempt,
+      });
+    } else if (updated?.status === "rejected") {
+      await queuePushSafely(
+        submission.groupId,
+        [submission.userId],
+        "proof_rejected",
+        `${submission._id.toString()}:${submission.attempt}`,
+        { submissionId: submission._id, attempt: submission.attempt },
+      );
+    } else if (updated?.aiStatus === "approved" && updated.status === "pending") {
+      const group = await GroupModel.findById(submission.groupId).select("members").lean();
+      const recipients =
+        group?.members.map((member) => member.userId).filter((id) => !id.equals(submission.userId)) ?? [];
+      await queuePushSafely(
+        submission.groupId,
+        recipients,
+        "proof_review",
+        `${submission._id.toString()}:${submission.attempt}`,
+        { submissionId: submission._id, attempt: submission.attempt },
       );
     }
     return updated ?? requireSubmission(submission.groupId, submission._id);
@@ -198,6 +227,10 @@ export async function approveSubmission(
       submission._id,
       updated.taskSnapshot.rewardMinutes,
     );
+    await queuePushSafely(groupId, [submission.userId], "task_approved", submission._id.toString(), {
+      submissionId: submission._id,
+      attempt: submission.attempt,
+    });
   }
   return updated ?? requireSubmission(groupId, submissionId);
 }

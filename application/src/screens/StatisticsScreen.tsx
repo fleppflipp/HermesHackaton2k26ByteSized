@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useLocalSearchParams } from "expo-router";
 import { Pressable, Text, View } from "react-native";
 
 import { ScreenScroll, useUiStyles } from "@/components/ui";
@@ -23,9 +24,14 @@ function OwnUsage() {
 }
 
 export function StatisticsScreen() {
+  const { groupId, notificationId } = useLocalSearchParams<{ groupId?: string; notificationId?: string }>();
+  return <ScopedStatistics key={notificationId ?? groupId ?? "default"} groupId={groupId} />;
+}
+
+function ScopedStatistics({ groupId }: { groupId?: string }) {
   const ui = useUiStyles();
   const styles = modules[useTheme()];
-  const [scope, setScope] = useState<(typeof scopes)[number]["id"]>("own");
+  const [scope, setScope] = useState<(typeof scopes)[number]["id"]>(groupId ? "group" : "own");
 
   return (
     <View style={ui.scroll}>
@@ -42,7 +48,7 @@ export function StatisticsScreen() {
           </Pressable>
         ))}
       </View>
-      {scope === "own" ? <OwnUsage /> : <GroupUsage />}
+      {scope === "own" ? <OwnUsage /> : <GroupUsage initialGroupId={groupId} />}
     </View>
   );
 }

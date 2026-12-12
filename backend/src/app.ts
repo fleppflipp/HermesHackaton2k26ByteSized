@@ -8,6 +8,7 @@ import { createAuthRouter } from "./routes/auth.routes.js";
 import { createGroupsRouter } from "./routes/groups.routes.js";
 import { healthRouter } from "./routes/health.routes.js";
 import { usersRouter } from "./routes/users.routes.js";
+import { pushRouter } from "./routes/push.routes.js";
 import type { ProofReviewer } from "./types/social.js";
 import type { GoogleVerifier } from "./types/auth.js";
 
@@ -34,6 +35,7 @@ export function createApp(
   app.use("/api/health", healthRouter);
   app.use("/api/auth", createAuthRouter(verifyGoogle));
   app.use("/api/users", requireAuth, usersRouter);
+  app.use("/api/push", requireAuth, pushRouter);
   app.use("/api/groups", requireAuth, createGroupsRouter(reviewer));
   app.use((_req, _res, next) => {
     next(new AppError(404, "Route not found", "NOT_FOUND"));

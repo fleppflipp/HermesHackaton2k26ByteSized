@@ -96,6 +96,18 @@ Send `Authorization: Bearer <sessionToken>` on social routes after Google sign-i
 
 Task cadence defaults to `once`. Daily tasks use UTC calendar days. Proof is required for every submission. Send `{"proof":{"type":"step_count","stepCount":1200}}` for a task that has `minSteps`, or `{"proof":{"type":"screenshot","fileId":"<24 hex>"}}` (also `video` or `screen_recording`) with a `fileId` returned by a proof upload. Invite enough members before setting a nonzero approval threshold. The task reward and threshold are captured with each proof attempt. A member can retry a rejected attempt and a group counts each member's completed occurrence once.
 
+### Android push notifications
+
+1. From `application/`, run `npx eas-cli@latest login` and `npx eas-cli@latest init` to link the Prezent Expo project. If the CLI prompts for a manual change, put the Expo project UUID in `expo.extra.eas.projectId` in `application/app.json`.
+2. In Firebase Console, add an Android app with package `com.fuufs.hermeshackaton`. Save the downloaded `google-services.json` as `application/google-services.json`. Expo picks up this local file during prebuild.
+3. Generate an FCM v1 service account key in Firebase. In the linked Expo project's **Credentials**, select the same Android application identifier and upload the key under **Service credentials → FCM V1 service account key**. Store the private key outside the repository. [Expo FCM v1 setup](https://docs.expo.dev/push-notifications/fcm-credentials/)
+4. From `application/`, run `npx expo prebuild --platform android --no-clean` and `npm run android` with a connected Android device or emulator that supports Google Play services. The local development build can receive Expo push. [Expo push setup](https://docs.expo.dev/push-notifications/push-notifications-setup/)
+5. Sign in, open **Today**, select **Enable notifications**, and grant Android permission. Enable notifications on the devices of the relevant members to test review and final verdict delivery and on the affected member device to test balance depletion.
+
+Proof ready for member review notifies eligible reviewers. Final approval and rejection notify the submitter, and tapping opens the exact submission. When a usage debit crosses a positive balance to zero or below, the affected member receives an alert opening the scoped Balance. Logged usage remains available in group statistics. Notification text omits app, proof, and precise location details.
+
+The backend checks current session and group membership before delivery. A successful sign-out revokes the device registration. If the server cannot be reached at sign-out, the registration can receive notifications until that session expires. The worker retries temporary failures, checks Expo receipts after 15 minutes, and expires queued jobs after 24 hours. An ambiguous timeout after Expo accepts a request can cause a duplicate delivery. An alert can be missed if the server fails between saving the event and writing the push job.
+
 ### Mobile tasks and reviews
 
 For a development build, set `EXPO_PUBLIC_API_URL=http://10.0.2.2:8080` (Android emulator) and `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID=<Google web client ID>` in `application/.env.local`. Run `npm ci` and rebuild with `npx expo run:android` from `application/` for the file picker and video player. Keep Azure credentials exclusively in the backend.

@@ -27,6 +27,7 @@ export async function result<T>(response: Response): Promise<T> {
     const data = (await response.json().catch(() => null)) as { error?: string } | null;
     throw new Error(data?.error ?? "Request failed. Please try again.");
   }
+  if (response.status === 204) return undefined as T;
   return (await response.json()) as T;
 }
 

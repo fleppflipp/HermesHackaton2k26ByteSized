@@ -43,6 +43,13 @@ Run `npm run check` for type checking and lint. For a native or branding change,
 - The Android Accessibility service combines the personal blocker list with synced server balance blocks. The personal master switch controls personal rules. The balance sync forwards only server decisions with source `balance` and effect `block`; `log` policies show usage in group statistics. A space picker changes the visible balance while sync evaluates all eligible spaces.
 - In the MVP, Android reconciles app usage when Today or Balance loads or resumes. An already-open external app can run past its allowance until the next sync. Usage Access and Accessibility are separate settings.
 
+## Android push notifications
+
+- Keep permission, the `tasks` notification channel, and Expo token registration in `src/features/notifications/`. On **Today**, **Enable notifications** requests Android permission and registers the token with the signed-in backend session. The app attempts registration again when a consenting user's session is restored.
+- Use a local Android development build on a device with Google Play services. Keep the linked Expo project ID in `expo.extra.eas.projectId`, the matching `google-services.json` in `application/`, and the FCM v1 service account key in the linked Expo project's credentials. Keep the Firebase file and private key out of Git. After changing Firebase configuration, run `npx expo prebuild --platform android --no-clean` and rebuild. See the [README setup](../README.md#android-push-notifications).
+- For a USB-connected device using a local backend, run `adb reverse tcp:<port> tcp:<port>` for the backend's port and point `EXPO_PUBLIC_API_URL` at `http://127.0.0.1:<port>`. Restart Metro after changing the URL.
+- For a remote push smoke test, verify review, approval, rejection, and balance depletion notifications reach the intended account and tapping each opens the exact submission or scoped Balance. Use **Send test notification** on Today for local display and tap checks.
+
 ## Android build and smoke test
 
 - `android/` and `ios/` are generated and ignored. Keep durable native configuration in `app.json`, config plugins, or local Expo modules. After changing the name, scheme, or icon, sync Android with `npx expo prebuild --platform android --no-clean`, then rebuild with `npx expo run:android`.

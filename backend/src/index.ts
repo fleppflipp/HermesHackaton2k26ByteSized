@@ -12,6 +12,8 @@ import { SessionModel } from "./models/session.model.js";
 import { AuthNonceModel } from "./models/authNonce.model.js";
 import { googleVerifier } from "./services/auth.service.js";
 import { createProofReviewer } from "./services/proofReviewer.service.js";
+import { PushJobModel, PushTokenModel } from "./models/push.model.js";
+import { startPushWorker } from "./services/push.service.js";
 
 let logger = pino();
 
@@ -41,7 +43,10 @@ try {
     AppUsageEventModel.init(),
     SessionModel.init(),
     AuthNonceModel.init(),
+    PushJobModel.init(),
+    PushTokenModel.init(),
   ]);
+  startPushWorker();
   await new Promise<void>((resolve, reject) => {
     app.listen(port, host, (error?: Error) => {
       if (error) {
