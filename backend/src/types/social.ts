@@ -34,6 +34,7 @@ export interface GroupTask {
   cadence: "once" | "daily";
   rewardMinutes: number;
   minMemberApprovals: number;
+  minSteps?: number;
   pendingAppPolicy?: AppPolicy;
   enabled: boolean;
 }
@@ -71,8 +72,10 @@ export interface Group {
   createdAt: Date;
 }
 
-export type TaskProof =
-  { type: "step_count"; stepCount: number } | { type: "video" | "screen_recording" | "screenshot"; fileId: string };
+export type MediaProofType = "video" | "screen_recording" | "screenshot";
+export type AiConfidence = "low" | "medium" | "high";
+export type TaskProof = { type: "step_count"; stepCount: number } | { type: MediaProofType; fileId: string };
+export type MediaProof = Extract<TaskProof, { fileId: string }>;
 
 export interface TaskSubmission {
   groupId: Types.ObjectId;
@@ -80,8 +83,10 @@ export interface TaskSubmission {
   userId: Types.ObjectId;
   occurrenceKey: string;
   proof: TaskProof;
-  taskSnapshot: Pick<GroupTask, "title" | "description" | "rewardMinutes" | "minMemberApprovals">;
+  taskSnapshot: Pick<GroupTask, "title" | "description" | "rewardMinutes" | "minMemberApprovals" | "minSteps">;
   aiStatus: ReviewStatus;
+  aiReason?: string;
+  aiConfidence?: AiConfidence;
   approvedByUserIds: Types.ObjectId[];
   status: ReviewStatus;
   attempt: number;
@@ -101,7 +106,34 @@ export interface AppUsageEvent {
   pendingTaskLogIds: Types.ObjectId[];
 }
 
+export interface ProofVerdict {
+  status: Exclude<ReviewStatus, "pending">;
+  reason: string;
+  confidence: AiConfidence;
+}
+
+export interface VideoFrame {
+  timestampSeconds: number;
+  jpeg: Buffer;
+}
+
+export type ReviewMedia =
+  | { type: "screenshot"; mimeType: string; data: Buffer }
+  | { type: "video" | "screen_recording"; durationSeconds: number; frames: VideoFrame[] };
+
 export type ProofReviewer = (
   task: TaskSubmission["taskSnapshot"],
-  proof: TaskProof,
-) => Promise<Exclude<ReviewStatus, "pending"> | undefined>;
+  media: ReviewMedia,
+) => Promise<ProofVerdict | undefined>;
+
+export interface ProofFile {
+  groupId: Types.ObjectId;
+  userId: Types.ObjectId;
+  type: MediaProofType;
+  mimeType: string;
+  sizeBytes: number;
+  sha256: string;
+  durationSeconds?: number;
+  claimedAt?: Date;
+  createdAt: Date;
+}

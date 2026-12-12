@@ -1,0 +1,80 @@
+{
+  "attribution": {
+    "commit": "",
+    "pr": ""
+  },
+  "permissions": {
+    "allow": [
+      "WebSearch",
+      "WebFetch(domain:learn.microsoft.com)",
+      "WebFetch(domain:azure.microsoft.com)",
+      "WebFetch(domain:ai.azure.com)",
+      "WebFetch(domain:techcommunity.microsoft.com)",
+      "WebFetch(domain:devblogs.microsoft.com)",
+      "WebFetch(domain:www.microsoft.com)",
+      "WebFetch(domain:platform.openai.com)",
+      "WebFetch(domain:developer.openai.com)",
+      "WebFetch(domain:openai.com)",
+      "WebFetch(domain:cookbook.openai.com)",
+      "WebFetch(domain:docs.anthropic.com)",
+      "WebFetch(domain:docs.claude.com)",
+      "WebFetch(domain:www.anthropic.com)",
+      "WebFetch(domain:docs.mistral.ai)",
+      "WebFetch(domain:mistral.ai)",
+      "WebFetch(domain:ai.meta.com)",
+      "WebFetch(domain:www.llama.com)",
+      "WebFetch(domain:docs.x.ai)",
+      "WebFetch(domain:x.ai)",
+      "WebFetch(domain:api-docs.deepseek.com)",
+      "WebFetch(domain:huggingface.co)",
+      "WebFetch(domain:github.com)",
+      "WebFetch(domain:raw.githubusercontent.com)",
+      "WebFetch(domain:www.npmjs.com)",
+      "WebFetch(domain:context7.com)",
+      "WebFetch(domain:artificialanalysis.ai)",
+      "WebFetch(domain:lmarena.ai)",
+      "WebFetch(domain:mmmu-benchmark.github.io)",
+      "WebFetch(domain:arxiv.org)",
+      "WebFetch(domain:docs.expo.dev)",
+      "WebFetch(domain:mongoosejs.com)",
+      "WebFetch(domain:www.mongodb.com)",
+      "WebFetch(domain:expressjs.com)",
+      "WebFetch(domain:zod.dev)",
+      "WebFetch(domain:nodejs.org)"
+    ],
+    "deny": [
+      "Bash(git commit:*)",
+      "Bash(git push:*)",
+      "Bash(git merge:*)",
+      "Bash(git rebase:*)",
+      "Bash(git reset:*)",
+      "PowerShell(git commit:*)",
+      "PowerShell(git push:*)",
+      "PowerShell(git merge:*)",
+      "PowerShell(git rebase:*)",
+      "PowerShell(git reset:*)"
+    ]
+  },
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "powershell -NoProfile -ExecutionPolicy Bypass -File .claude/hooks/notify.ps1 -Title \"Claude finished\" -Message \"Ready for your input\""
+          }
+        ]
+      }
+    ],
+    "Notification": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "powershell -NoProfile -ExecutionPolicy Bypass -File .claude/hooks/notify.ps1 -Title \"Claude needs you\""
+          }
+        ]
+      }
+    ]
+  }
+}

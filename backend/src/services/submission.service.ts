@@ -2,8 +2,9 @@ import { mongo } from "mongoose";
 import type { Types } from "mongoose";
 import { AppError } from "../errors/AppError.js";
 import { TaskSubmissionModel } from "../models/taskSubmission.model.js";
-import type { GroupTask, ProofReviewer, TaskProof, TaskSubmission } from "../types/social.js";
+import type { GroupTask, ProofReviewer, ProofVerdict, TaskProof, TaskSubmission } from "../types/social.js";
 import { findTask, requireMembership } from "./group.service.js";
+import { claimProofFile, loadReviewMedia } from "./proofFile.service.js";
 
 type StoredSubmission = TaskSubmission & { _id: Types.ObjectId };
 
@@ -33,25 +34,41 @@ export async function listSubmissions(
     .lean();
 }
 
+function stepVerdict(stepCount: number, minSteps: number): ProofVerdict {
+  return stepCount >= minSteps
+    ? { status: "approved", confidence: "high", reason: `${stepCount} of ${minSteps} required steps.` }
+    : { status: "rejected", confidence: "high", reason: `${stepCount} steps; this task needs ${minSteps}.` };
+}
+
 export function createSubmissionService(reviewer?: ProofReviewer) {
   const reviewsInProgress = new Map<string, Promise<StoredSubmission>>();
 
   async function applyAiReview(submission: StoredSubmission) {
-    if (!reviewer) return submission;
-    const aiStatus = await reviewer(submission.taskSnapshot, submission.proof);
-    if (!aiStatus) return submission;
-    const approved = aiStatus === "approved" && submission.taskSnapshot.minMemberApprovals === 0;
+    const { proof, taskSnapshot } = submission;
+    let verdict: ProofVerdict | undefined;
+    if (proof.type === "step_count") {
+      verdict = stepVerdict(proof.stepCount, taskSnapshot.minSteps ?? Number.POSITIVE_INFINITY);
+    } else if (reviewer) {
+      try {
+        verdict = await reviewer(taskSnapshot, await loadReviewMedia(proof));
+      } catch {
+        return submission;
+      }
+    }
+    if (!verdict) return submission;
+    const { status: aiStatus, reason: aiReason, confidence: aiConfidence } = verdict;
+    const approved = aiStatus === "approved" && taskSnapshot.minMemberApprovals === 0;
     const status = approved ? "approved" : aiStatus === "rejected" ? "rejected" : "pending";
     const updated = await TaskSubmissionModel.findOneAndUpdate(
       { _id: submission._id, attempt: submission.attempt, aiStatus: "pending" },
-      { $set: { aiStatus, status, ...(approved && { completedAt: new Date() }) } },
+      { $set: { aiStatus, aiReason, aiConfidence, status, ...(approved && { completedAt: new Date() }) } },
       { returnDocument: "after" },
     ).lean();
     return updated ?? requireSubmission(submission.groupId, submission._id);
   }
 
   async function reviewPendingSubmission(submission: StoredSubmission) {
-    if (submission.aiStatus !== "pending" || !reviewer) return submission;
+    if (submission.aiStatus !== "pending") return submission;
     const key = `${submission._id.toString()}:${submission.attempt}`;
     const existing = reviewsInProgress.get(key);
     if (existing) return existing;
@@ -64,13 +81,16 @@ export function createSubmissionService(reviewer?: ProofReviewer) {
     const { group } = await requireMembership(groupId, userId);
     const task = findTask(group, taskId);
     if (!task.enabled) throw new AppError(409, "Task is disabled", "TASK_DISABLED");
+    if (proof.type === "step_count" && task.minSteps === undefined) {
+      throw new AppError(409, "This task has no step target", "STEP_TARGET_MISSING");
+    }
     const submittedAt = new Date();
     const occurrence = { groupId, taskId, userId, occurrenceKey: taskOccurrenceKey(task, submittedAt) };
-    const { title, description, rewardMinutes, minMemberApprovals } = task;
+    const { title, description, rewardMinutes, minMemberApprovals, minSteps } = task;
     const pending = {
       proof,
       submittedAt,
-      taskSnapshot: { title, description, rewardMinutes, minMemberApprovals },
+      taskSnapshot: { title, description, rewardMinutes, minMemberApprovals, minSteps },
       aiStatus: "pending",
       status: "pending",
       approvedByUserIds: [],
@@ -78,15 +98,17 @@ export function createSubmissionService(reviewer?: ProofReviewer) {
 
     const existing = await TaskSubmissionModel.findOne(occurrence).lean();
     if (existing?.status === "rejected") {
+      if (proof.type !== "step_count") await claimProofFile(groupId, userId, proof);
       const retried = await TaskSubmissionModel.findOneAndUpdate(
         { _id: existing._id, status: "rejected", attempt: existing.attempt },
-        { $set: pending, $inc: { attempt: 1 } },
+        { $set: pending, $unset: { aiReason: "", aiConfidence: "" }, $inc: { attempt: 1 } },
         { returnDocument: "after" },
       ).lean();
       return reviewPendingSubmission(retried ?? (await requireSubmission(groupId, existing._id)));
     }
     if (existing) return reviewPendingSubmission(existing);
 
+    if (proof.type !== "step_count") await claimProofFile(groupId, userId, proof);
     try {
       const created = await TaskSubmissionModel.create({ ...occurrence, ...pending, attempt: 1 });
       return await reviewPendingSubmission(created.toObject());

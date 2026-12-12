@@ -16,7 +16,14 @@ try {
   const environment = readEnvironment();
   logger = createLogger(environment);
   const enableSocial = environment.NODE_ENV !== "production";
-  const reviewer = createProofReviewer(environment.AI_REVIEW_URL, environment.AI_REVIEW_TOKEN);
+  const {
+    AZURE_OPENAI_ENDPOINT: endpoint,
+    AZURE_OPENAI_API_KEY: apiKey,
+    AZURE_OPENAI_DEPLOYMENT: deployment,
+  } = environment;
+  const reviewer =
+    endpoint && apiKey && deployment ? createProofReviewer({ endpoint, apiKey, deployment }, logger) : undefined;
+  if (!reviewer) logger.warn("AI proof review disabled");
   const app = createApp(logger, { enableSocial, reviewer });
   const { HOST: host, PORT: port, MONGO_URI: mongoUri } = environment;
 

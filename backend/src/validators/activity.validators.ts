@@ -5,7 +5,7 @@ const proofSchema = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("step_count"), stepCount: z.int().nonnegative() }),
   z.strictObject({
     type: z.enum(["video", "screen_recording", "screenshot"]),
-    fileId: z.string().trim().min(1).max(512),
+    fileId: z.string().regex(/^[a-f0-9]{24}$/),
   }),
 ]);
 

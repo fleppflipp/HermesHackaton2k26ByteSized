@@ -25,6 +25,7 @@ const taskSchema = new Schema<GroupTask>({
   cadence: { type: String, enum: ["once", "daily"], required: true },
   rewardMinutes: { type: Number, required: true },
   minMemberApprovals: { type: Number, required: true },
+  minSteps: Number,
   pendingAppPolicy: appPolicySchema,
   enabled: { type: Boolean, required: true },
 });
