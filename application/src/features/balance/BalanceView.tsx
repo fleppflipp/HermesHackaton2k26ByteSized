@@ -1,7 +1,17 @@
 import { router } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { Image, Text, TextInput, View, type ImageSourcePropType } from "react-native";
-import { Action, ActionFeedback, Choice, Loading, LoadError, Panel, PermissionCard, Section, useUiStyles } from "@/components/ui";
+import {
+  Action,
+  ActionFeedback,
+  Choice,
+  Loading,
+  LoadError,
+  Panel,
+  PermissionCard,
+  Section,
+  useUiStyles,
+} from "@/components/ui";
 import { getGroups } from "@/features/api";
 import { useAsyncAction } from "@/hooks/useAsyncAction";
 import { useScreenData } from "@/hooks/useScreenData";
