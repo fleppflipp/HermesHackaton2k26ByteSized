@@ -1,6 +1,6 @@
 # Repository instructions
 
-The root `README.md` defines the Digital Wellbeing app's product scope. The Express backend lives in `backend/`. Follow `application/AGENTS.md` for Expo and React Native work in `application/`.
+The root `README.md` defines Prezent's digital wellbeing product scope. The Express backend lives in `backend/`. Follow `application/AGENTS.md` for Expo and React Native work in `application/`. Android is the mobile MVP target.
 
 ## Backend
 
@@ -16,6 +16,8 @@ The root `README.md` defines the Digital Wellbeing app's product scope. The Expr
 - Require proof for each task completion. Supported proof includes video, screen recordings, screenshots, and step counts. AI reviews the proof by default. Groups can also require a configurable number of member approvals before completion counts toward earned screen time.
 - Keep personal tasks and rules scoped to the user's account in solo mode. Keep group rules, reviews, and statistics scoped to members of the relevant group. Apply location rules only to the members selected for that rule. Evaluate togetherness rules within the group when members are in the same place.
 - Preserve each rule's configured behavior. Blocking is enforced by the mobile application. Logging rules record qualifying usage for group statistics. Apply these rules within the affected account or group.
+- Treat spendable screen time as a server-owned balance per member and scope. Solo uses a private task space. Final task approval credits the balance, and eligible app usage debits it. A balance can be negative and carries across days. Keep it separate from the device's daily usage and the group's date-filtered statistics.
+- The mobile balance MVP syncs measured usage when Today or Balance loads or resumes in Prezent. It applies the latest server decision on subsequent app opens. In-session cutoff while another app stays open is outside the current MVP.
 
 ## Agent setup (run once after pulling)
 
@@ -28,7 +30,7 @@ Use these Expo skills for work in `application/`: `expo-overview` (start here; r
 ### mobile-mcp (Android screenshots and taps for the agent)
 `mobile-mcp` lets the agent screenshot, inspect and tap the app on an Android emulator or phone. Pin version `1.0.20`; `1.0.21` crashes on start (`Cannot find module 'hono/ws'`).
 
-- Requires `adb` on `PATH` (Android SDK platform-tools) and a running emulator or a USB-debugging phone.
+- Requires Android SDK platform-tools and a running emulator or a USB-debugging phone. If `adb` is absent from `PATH`, check the SDK's `platform-tools` directory.
 - Codex: `codex mcp add mobile-mcp -- npx -y @mobilenext/mobile-mcp@1.0.20`, or add this to `~/.codex/config.toml`:
   ```toml
   [mcp_servers.mobile-mcp]
