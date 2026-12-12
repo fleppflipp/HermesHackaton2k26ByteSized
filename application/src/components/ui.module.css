@@ -169,3 +169,21 @@
   align-items: center;
   gap: var(--space-2);
 }
+
+.taskRow {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.taskBody {
+  flex: 1;
+  min-width: var(--space-0);
+  gap: var(--space-3);
+}
+
+.mascot {
+  width: var(--mascot-size);
+  height: var(--mascot-size);
+  flex-shrink: 0;
+}

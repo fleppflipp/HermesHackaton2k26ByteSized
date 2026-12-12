@@ -1,13 +1,23 @@
 import { useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useVideoPlayer, VideoView, type VideoSource } from "expo-video";
 import { useCallback, useEffect, useState } from "react";
-import { Image, Text, View } from "react-native";
+import { Image, Text, View, type ImageSourcePropType } from "react-native";
 
 import { Action, Loading, LoadError, Panel, ScreenScroll, Section, useUiStyles } from "@/components/ui";
 import { getGroups, isApiConfigured, source, userId } from "@/features/api";
 import { Choice, NewTask, ProofForm, useTaskAction } from "@/features/tasks/TaskForms";
 import { loadTasks, loadScreenshot, review, type Submission } from "@/features/tasks/tasksApi";
 import { useScreenData } from "@/hooks/useScreenData";
+
+const pipiOk = require("../../assets/pipi-ok.png") as ImageSourcePropType;
+const pipiSad = require("../../assets/pipi-sad.png") as ImageSourcePropType;
+
+function mascotFor(item?: Submission): ImageSourcePropType | undefined {
+  if (!item) return undefined;
+  if (item.aiStatus === "approved" || item.status === "approved") return pipiOk;
+  if (item.aiStatus === "rejected" || item.status === "rejected") return pipiSad;
+  return undefined;
+}
 
 function Movie({ media, ready, fail }: { media: VideoSource; ready: () => void; fail: (failed: boolean) => void }) {
   const player = useVideoPlayer(media);
@@ -242,42 +252,60 @@ function TaskList({ id, select }: { id?: string; select: (id?: string) => void }
           {active.map((task) => {
             const item = current.find((s) => s.taskId === task._id);
             const criteria = item && item.status !== "rejected" ? item.taskSnapshot : task;
+            const mascot = mascotFor(item);
             return (
               <Panel key={task._id}>
                 <View style={ui.inlineSummary}>
                   <Text style={[ui.title, ui.rowCopy]}>{criteria.title}</Text>
                   <Text style={[ui.label, ui.accent]}>+{criteria.rewardMinutes} min</Text>
                 </View>
-                <Text style={ui.body}>{criteria.description}</Text>
-                <Text style={ui.meta}>
-                  {task.cadence === "daily" ? "Daily" : "One-time"}
-                  {criteria.minSteps ? " · " + criteria.minSteps + " steps" : ""}
-                  {criteria.minMemberApprovals
-                    ? " · " +
-                      criteria.minMemberApprovals +
-                      " member approval" +
-                      (criteria.minMemberApprovals === 1 ? "" : "s")
-                    : ""}
-                </Text>
-                {item && (
-                  <Verdict
-                    key={item._id + "-" + item.attempt}
-                    item={item}
-                    path={path}
-                    refresh={refresh}
-                    owner={owner}
-                  />
-                )}
-                {(!item || item.status === "rejected") && (
-                  <ProofForm
-                    key={item?.attempt ?? 0}
-                    task={task}
-                    path={path}
-                    solo={!id}
-                    refresh={refresh}
-                    rejected={Boolean(item)}
-                  />
-                )}
+                <View style={mascot ? ui.taskRow : undefined}>
+                  <View style={mascot ? ui.taskBody : ui.cards}>
+                    <Text style={ui.body}>{criteria.description}</Text>
+                    <Text style={ui.meta}>
+                      {task.cadence === "daily" ? "Daily" : "One-time"}
+                      {criteria.minSteps ? " · " + criteria.minSteps + " steps" : ""}
+                      {criteria.minMemberApprovals
+                        ? " · " +
+                          criteria.minMemberApprovals +
+                          " member approval" +
+                          (criteria.minMemberApprovals === 1 ? "" : "s")
+                        : ""}
+                    </Text>
+                    {item && (
+                      <Verdict
+                        key={item._id + "-" + item.attempt}
+                        item={item}
+                        path={path}
+                        refresh={refresh}
+                        owner={owner}
+                      />
+                    )}
+                    {(!item || item.status === "rejected") && (
+                      <ProofForm
+                        key={item?.attempt ?? 0}
+                        task={task}
+                        path={path}
+                        solo={!id}
+                        refresh={refresh}
+                        rejected={Boolean(item)}
+                      />
+                    )}
+                  </View>
+                  {mascot && (
+                    <Image
+                      accessible={false}
+                      importantForAccessibility="no"
+                      source={mascot}
+                      style={{
+                        width: ui.mascot.width,
+                        height: ui.mascot.height,
+                        flexShrink: ui.mascot.flexShrink,
+                      }}
+                      resizeMode="contain"
+                    />
+                  )}
+                </View>
               </Panel>
             );
           })}
