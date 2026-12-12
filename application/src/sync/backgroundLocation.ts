@@ -38,12 +38,9 @@ export async function syncNow() {
  * uploaded while the app is closed. Without location permission, it still syncs task rules on app open.
  */
 export async function startBackgroundSync() {
-  if (!(await Location.requestForegroundPermissionsAsync()).granted) return;
-  if (!(await Location.requestBackgroundPermissionsAsync()).granted) {
-    console.warn("Background location denied; rules sync only while the app is open");
-    return;
-  }
-  // Calling start again on an already running task replaces its options.
+  if (!(await Location.getForegroundPermissionsAsync()).granted) return;
+  if (!(await Location.getBackgroundPermissionsAsync()).granted) return;
+  if (await Location.hasStartedLocationUpdatesAsync(taskName)) return;
   // High accuracy uses GPS; Balanced relies on Wi-Fi/cell location, which emulators never report.
   await Location.startLocationUpdatesAsync(taskName, {
     accuracy: Location.Accuracy.High,

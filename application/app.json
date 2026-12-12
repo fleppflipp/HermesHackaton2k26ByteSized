@@ -27,7 +27,19 @@
     "plugins": [
       "./plugins/withShortCmakePath.js",
       "expo-router",
-      "expo-font",
+      [
+        "expo-font",
+        {
+          "android": { "fonts": ["./assets/Rubik.ttf", "./assets/Inter.ttf"] }
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/prezent-logo-mark.png",
+          "backgroundColor": "#add1b8"
+        }
+      ],
       "expo-video",
       "expo-secure-store",
       "expo-notifications",

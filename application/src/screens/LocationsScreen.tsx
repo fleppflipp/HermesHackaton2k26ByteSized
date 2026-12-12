@@ -1,5 +1,10 @@
+import {
+  getBackgroundPermissionsAsync,
+  requestBackgroundPermissionsAsync,
+  requestForegroundPermissionsAsync,
+} from "expo-location";
 import { useEffect, useState } from "react";
-import { Switch, Text, View } from "react-native";
+import { Platform, Switch, Text, View } from "react-native";
 
 import { Choice, LoadError, Loading, Panel, PermissionCard, ScreenScroll, Section, useUiStyles } from "@/components/ui";
 import { getGroups } from "@/features/api";
@@ -7,6 +12,7 @@ import { LocationRules } from "@/features/groups/LocationRules";
 import { getGroupLocations, shareLocation, stopSharingLocation } from "@/features/usage/groupUsageApi";
 import { useLocation } from "@/hooks/useLocation";
 import { useScreenData } from "@/hooks/useScreenData";
+import { startBackgroundSync } from "@/sync/backgroundLocation";
 import { useTheme } from "@/theme/useTheme";
 import { syncOnce } from "@/sync/ruleSync";
 import { isAccessibilityServiceEnabled, openAccessibilitySettings } from "../../modules/app-blocker";
@@ -30,6 +36,8 @@ export function LocationsScreen() {
   const { position, error } = useLocation(sharing);
   const { state, refresh, refreshing } = useScreenData(loadGroupLocations);
   const { state: accessibility } = useScreenData(isAccessibilityServiceEnabled);
+  const { state: backgroundPermission, refresh: refreshBackgroundPermission } =
+    useScreenData(getBackgroundPermissionsAsync);
   const groups = state.status === "loading" ? [] : (state.data ?? []);
   const selected = groups.find(({ group }) => group.id === selectedGroupId) ?? groups[0];
   const groupIds = groups.map(({ group }) => group.id);
@@ -80,6 +88,18 @@ export function LocationsScreen() {
           description="Allow Prezent App Blocker in Android Accessibility so location rules can block apps."
           actionLabel="Open Accessibility settings"
           openSettings={openAccessibilitySettings}
+        />
+      )}
+      {Platform.OS !== "web" && backgroundPermission.status === "ready" && !backgroundPermission.data.granted && (
+        <PermissionCard
+          title="Enable background location"
+          description="Allow Prezent to check location rules while the app is closed."
+          actionLabel="Allow background location"
+          openSettings={async () => {
+            if (!(await requestForegroundPermissionsAsync()).granted) return;
+            if ((await requestBackgroundPermissionsAsync()).granted) await startBackgroundSync();
+            refreshBackgroundPermission();
+          }}
         />
       )}
       <Panel>

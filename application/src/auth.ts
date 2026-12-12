@@ -6,6 +6,7 @@ import { clearSyncedRules } from "../modules/app-blocker";
 export type User = { id: string; displayName: string; avatarUrl: string | null };
 export type Session = { token: string; user: User };
 const sessionKey = "sessionToken";
+const sessionCheckTimeoutMs = 8_000;
 const webClientId = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID as string | undefined;
 
 function configure(nonce?: string) {
@@ -21,8 +22,10 @@ export function getSessionToken() {
 export async function restoreSession(): Promise<Session | null> {
   const token = await getSessionToken();
   if (!token) return null;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), sessionCheckTimeoutMs);
   try {
-    const { user } = await apiRequest<{ user: User }>("/api/auth/me", { token });
+    const { user } = await apiRequest<{ user: User }>("/api/auth/me", { token, signal: controller.signal });
     return { token, user };
   } catch (error) {
     if (error instanceof ApiError && error.status === 401) {
@@ -30,6 +33,8 @@ export async function restoreSession(): Promise<Session | null> {
       return null;
     }
     throw error;
+  } finally {
+    clearTimeout(timeout);
   }
 }
 
