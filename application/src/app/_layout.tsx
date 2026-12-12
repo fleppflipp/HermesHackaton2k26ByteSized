@@ -10,6 +10,12 @@ import { useTheme } from "@/theme/useTheme";
 const destinations = [
   { route: "index", label: "Today", title: "Jelen", brand: true, icon: { ios: "house", android: "home", web: "home" } },
   {
+    route: "tasks",
+    label: "Tasks",
+    title: "Tasks",
+    icon: { ios: "checkmark.circle", android: "check_circle", web: "check_circle" },
+  },
+  {
     route: "statistics",
     label: "Statistics",
     title: "Statistics",

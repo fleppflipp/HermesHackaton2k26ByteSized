@@ -3,13 +3,8 @@ import { Switch, Text, View } from "react-native";
 
 import { LocationMap } from "@/components/LocationMap";
 import { LoadError, Loading, Panel, ScreenScroll, Section, useUiStyles } from "@/components/ui";
-import {
-  getGroupLocations,
-  getGroups,
-  isGroupUsageConfigured,
-  shareLocation,
-  stopSharingLocation,
-} from "@/features/usage/groupUsageApi";
+import { getGroups, isApiConfigured } from "@/features/api";
+import { getGroupLocations, shareLocation, stopSharingLocation } from "@/features/usage/groupUsageApi";
 import { useLocation } from "@/hooks/useLocation";
 import { useScreenData } from "@/hooks/useScreenData";
 import { useTheme } from "@/theme/useTheme";
@@ -127,7 +122,7 @@ function ConfiguredLocations() {
 
 export function LocationsScreen() {
   const ui = useUiStyles();
-  if (isGroupUsageConfigured) {
+  if (isApiConfigured) {
     return <ConfiguredLocations />;
   }
   return (

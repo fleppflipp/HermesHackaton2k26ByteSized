@@ -27,6 +27,11 @@ export interface AppPolicy {
   effect: RuleEffect;
 }
 
+export interface BalancePolicy extends AppPolicy {
+  enabled: boolean;
+  startingBalanceMinutes: number;
+}
+
 export interface GroupTask {
   _id: Types.ObjectId;
   title: string;
@@ -34,6 +39,7 @@ export interface GroupTask {
   cadence: "once" | "daily";
   rewardMinutes: number;
   minMemberApprovals: number;
+  minSteps?: number;
   pendingAppPolicy?: AppPolicy;
   enabled: boolean;
 }
@@ -60,6 +66,7 @@ export type GroupRule = AppPolicy & { _id: Types.ObjectId; name: string; enabled
   );
 
 export interface Group {
+  soloOwnerId?: Types.ObjectId;
   name: string;
   description: string;
   avatar?: Avatar;
@@ -67,12 +74,15 @@ export interface Group {
   invite?: { tokenHash: string; expiresAt: Date };
   tasks: GroupTask[];
   rules: GroupRule[];
+  balancePolicy?: BalancePolicy;
   policyUpdatedAt?: Date;
   createdAt: Date;
 }
 
-export type TaskProof =
-  { type: "step_count"; stepCount: number } | { type: "video" | "screen_recording" | "screenshot"; fileId: string };
+export type MediaProofType = "video" | "screen_recording" | "screenshot";
+export type AiConfidence = "low" | "medium" | "high";
+export type TaskProof = { type: "step_count"; stepCount: number } | { type: MediaProofType; fileId: string };
+export type MediaProof = Extract<TaskProof, { fileId: string }>;
 
 export interface TaskSubmission {
   groupId: Types.ObjectId;
@@ -80,8 +90,10 @@ export interface TaskSubmission {
   userId: Types.ObjectId;
   occurrenceKey: string;
   proof: TaskProof;
-  taskSnapshot: Pick<GroupTask, "title" | "description" | "rewardMinutes" | "minMemberApprovals">;
+  taskSnapshot: Pick<GroupTask, "title" | "description" | "rewardMinutes" | "minMemberApprovals" | "minSteps">;
   aiStatus: ReviewStatus;
+  aiReason?: string;
+  aiConfidence?: AiConfidence;
   approvedByUserIds: Types.ObjectId[];
   status: ReviewStatus;
   attempt: number;
@@ -99,9 +111,58 @@ export interface AppUsageEvent {
   policyEvaluated: boolean;
   locationLogRuleIds: Types.ObjectId[];
   pendingTaskLogIds: Types.ObjectId[];
+  balancePolicyLogged?: boolean;
 }
+
+export type BalanceTransactionType = "initial_grant" | "task_reward" | "app_usage";
+
+export interface ScreenTimeBalance {
+  groupId: Types.ObjectId;
+  userId: Types.ObjectId;
+  balanceSeconds: number;
+  earnedSeconds: number;
+  spentSeconds: number;
+  updatedAt: Date;
+}
+
+export interface ScreenTimeTransaction {
+  groupId: Types.ObjectId;
+  userId: Types.ObjectId;
+  type: BalanceTransactionType;
+  sourceId: string;
+  deltaSeconds: number;
+  appId?: string;
+  createdAt: Date;
+}
+
+export interface ProofVerdict {
+  status: Exclude<ReviewStatus, "pending">;
+  reason: string;
+  confidence: AiConfidence;
+}
+
+export interface VideoFrame {
+  timestampSeconds: number;
+  jpeg: Buffer;
+}
+
+export type ReviewMedia =
+  | { type: "screenshot"; mimeType: string; data: Buffer }
+  | { type: "video" | "screen_recording"; durationSeconds: number; frames: VideoFrame[] };
 
 export type ProofReviewer = (
   task: TaskSubmission["taskSnapshot"],
-  proof: TaskProof,
-) => Promise<Exclude<ReviewStatus, "pending"> | undefined>;
+  media: ReviewMedia,
+) => Promise<ProofVerdict | undefined>;
+
+export interface ProofFile {
+  groupId: Types.ObjectId;
+  userId: Types.ObjectId;
+  type: MediaProofType;
+  mimeType: string;
+  sizeBytes: number;
+  sha256: string;
+  durationSeconds?: number;
+  claimedAt?: Date;
+  createdAt: Date;
+}

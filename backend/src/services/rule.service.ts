@@ -2,11 +2,12 @@ import type { Types } from "mongoose";
 import { PRESENCE_LIFETIME_MS } from "../config/social.config.js";
 import { TaskSubmissionModel } from "../models/taskSubmission.model.js";
 import type { AppPolicy, GroupRule, GroupTask, Position, RuleEffect } from "../types/social.js";
+import { ensureMemberBalance, formatBalance } from "./balance.service.js";
 import { requireMembership } from "./group.service.js";
 import { taskOccurrenceKey } from "./submission.service.js";
 
 interface RuleDecision {
-  source: "location" | "togetherness" | "pending_task";
+  source: "location" | "togetherness" | "pending_task" | "balance";
   sourceId: Types.ObjectId;
   appId: string;
   effect: RuleEffect;
@@ -107,9 +108,21 @@ export function createRuleEvaluator() {
       }
     }
 
+    let balance: ReturnType<typeof formatBalance> | null = null;
+    if (group.balancePolicy?.enabled) {
+      const memberBalance = await ensureMemberBalance(groupId, userId, group.balancePolicy.startingBalanceMinutes);
+      balance = formatBalance(memberBalance);
+      if (balance.balanceSeconds <= 0) {
+        for (const appId of group.balancePolicy.appIds) {
+          decisions.push({ appId, effect: group.balancePolicy.effect, source: "balance", sourceId: group._id });
+        }
+      }
+    }
+
     return {
       decisions,
       blockedAppIds: [...new Set(decisions.filter((rule) => rule.effect === "block").map((r) => r.appId))],
+      balance,
     };
   };
 }

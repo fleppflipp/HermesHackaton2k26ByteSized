@@ -50,6 +50,8 @@
   --touch-size: 48px;
   --tab-icon-width: 48px;
   --tab-icon-height: 28px;
+  --action-min-width: 124px;
+  --proof-height: 240px;
   --mark-size: 22px;
   --map-height: 320px;
   --progress-small: 3px;

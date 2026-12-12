@@ -4,7 +4,7 @@ import { INVITE_LIFETIME_MS, MAX_GROUP_MEMBERS, MAX_GROUP_RULES, MAX_GROUP_TASKS
 import { AppError } from "../errors/AppError.js";
 import { GroupModel } from "../models/group.model.js";
 import { UserModel } from "../models/user.model.js";
-import type { Avatar, Group, GroupMember, GroupRule, GroupTask } from "../types/social.js";
+import type { Avatar, BalancePolicy, Group, GroupMember, GroupRule, GroupTask } from "../types/social.js";
 import { requireUser, userProfile } from "./user.service.js";
 
 type StoredGroup = Group & { _id: Types.ObjectId };
@@ -49,9 +49,19 @@ export async function createGroup(userId: Types.ObjectId, profile: GroupProfile)
   return groupSummary(group, member);
 }
 
+export async function ensureSolo(userId: Types.ObjectId) {
+  await requireUser(userId);
+  const group = await GroupModel.findOneAndUpdate(
+    { soloOwnerId: userId },
+    { $setOnInsert: { name: "Solo", members: [{ userId, role: "owner", joinedAt: new Date() }] } },
+    { upsert: true, returnDocument: "after" },
+  ).lean();
+  return { id: group._id.toString() };
+}
+
 export async function listGroups(userId: Types.ObjectId) {
   await requireUser(userId);
-  const summaries = await GroupModel.find({ "members.userId": userId })
+  const summaries = await GroupModel.find({ "members.userId": userId, soloOwnerId: { $exists: false } })
     .select("name description avatar.mimeType members createdAt")
     .sort({ createdAt: -1 })
     .lean();
@@ -74,6 +84,7 @@ export async function getGroup(groupId: Types.ObjectId, userId: Types.ObjectId) 
       profile: profiles.get(entry.userId.toString()),
     })),
     tasks: group.tasks,
+    balancePolicy: group.balancePolicy ?? null,
     rules: group.rules.filter(
       (rule) =>
         member.role === "owner" ||
@@ -89,7 +100,8 @@ export async function updateGroup(groupId: Types.ObjectId, userId: Types.ObjectI
 }
 
 export async function createInvite(groupId: Types.ObjectId, userId: Types.ObjectId) {
-  await requireOwner(groupId, userId);
+  const group = await requireOwner(groupId, userId);
+  if (group.soloOwnerId) throw new AppError(403, "Solo tasks are private", "SOLO_INVITE_FORBIDDEN");
   const token = randomBytes(32).toString("base64url");
   const expiresAt = new Date(Date.now() + INVITE_LIFETIME_MS);
   await GroupModel.updateOne({ _id: groupId }, { $set: { invite: { tokenHash: inviteHash(token), expiresAt } } });
@@ -103,7 +115,11 @@ export async function revokeInvite(groupId: Types.ObjectId, userId: Types.Object
 
 export async function joinGroup(userId: Types.ObjectId, token: string) {
   await requireUser(userId);
-  const activeInvite = { "invite.tokenHash": inviteHash(token), "invite.expiresAt": { $gt: new Date() } };
+  const activeInvite = {
+    soloOwnerId: { $exists: false },
+    "invite.tokenHash": inviteHash(token),
+    "invite.expiresAt": { $gt: new Date() },
+  };
   const member = { userId, role: "member", joinedAt: new Date() } satisfies GroupMember;
   const joined = await GroupModel.findOneAndUpdate(
     { ...activeInvite, "members.userId": { $ne: userId }, [`members.${MAX_GROUP_MEMBERS - 1}`]: { $exists: false } },
@@ -212,4 +228,13 @@ export async function updateRule(
   );
   if (!result.matchedCount) throw new AppError(404, "Group rule not found", "RULE_NOT_FOUND");
   return rule;
+}
+
+export async function updateBalancePolicy(groupId: Types.ObjectId, userId: Types.ObjectId, policy: BalancePolicy) {
+  await requireOwner(groupId, userId);
+  await GroupModel.updateOne(
+    { _id: groupId },
+    { $set: { balancePolicy: policy }, $currentDate: { policyUpdatedAt: true } },
+  );
+  return policy;
 }

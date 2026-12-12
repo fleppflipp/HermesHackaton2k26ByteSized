@@ -31,6 +31,7 @@ export function TodayScreen() {
     <ScreenScroll refreshing={usage.refreshing} onRefresh={usage.refresh}>
       <DeviceUsage usage={usage} />
       <Section title="Overview">
+        <NavigationRow href="/tasks" label="Tasks" caption="Submit proof and review group tasks" />
         <NavigationRow href="/statistics" label="Statistics" caption="Today's usage by app" />
         <NavigationRow href="/locations" label="Locations" caption="Where your group members are" />
         <NavigationRow href="/personal-rules" label="Personal rules" caption="Block apps on this device" />

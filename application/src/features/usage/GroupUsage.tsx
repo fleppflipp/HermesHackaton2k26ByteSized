@@ -4,7 +4,8 @@ import { Pressable, Text, View } from "react-native";
 import { LoadError, Loading, Panel, ScreenScroll, Section, useUiStyles } from "@/components/ui";
 import { useScreenData } from "@/hooks/useScreenData";
 
-import { getGroups, getTodayGroupUsage, isGroupUsageConfigured, type Group } from "./groupUsageApi";
+import { getGroups, isApiConfigured, type Group } from "../api";
+import { getTodayGroupUsage } from "./groupUsageApi";
 import { formatDuration, MemberUsage, UsageSummary } from "./usageView";
 
 function GroupDetails({ group }: { group: Group }) {
@@ -79,7 +80,7 @@ function ConfiguredGroupUsage() {
 
 export function GroupUsage() {
   const ui = useUiStyles();
-  if (isGroupUsageConfigured) {
+  if (isApiConfigured) {
     return <ConfiguredGroupUsage />;
   }
   return (

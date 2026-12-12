@@ -71,6 +71,7 @@
 }
 
 .button {
+  min-width: var(--action-min-width);
   align-self: flex-start;
   align-items: center;
   justify-content: center;
@@ -96,4 +97,46 @@
 .loading {
   align-items: flex-start;
   gap: var(--space-2);
+}
+
+.input {
+  min-height: var(--touch-size);
+  border-width: var(--stroke);
+  border-color: var(--input-border);
+  border-radius: var(--radius-control);
+  background-color: var(--background);
+  padding-horizontal: var(--space-3);
+  padding-vertical: var(--space-2);
+  color: var(--text);
+  font-size: var(--size-section);
+  line-height: var(--line-row);
+}
+
+.choices {
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.choice {
+  justify-content: center;
+  min-height: var(--touch-size);
+  padding-horizontal: var(--space-3);
+  border-width: var(--stroke);
+  border-color: var(--divider);
+  border-radius: var(--radius-control);
+}
+
+.chosen {
+  background-color: var(--active);
+  border-color: var(--primary);
+}
+
+.proof {
+  height: var(--proof-height);
+  width: 100%;
+}
+
+.cards {
+  gap: var(--space-3);
 }

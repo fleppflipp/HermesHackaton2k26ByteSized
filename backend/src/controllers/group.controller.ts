@@ -5,17 +5,20 @@ import {
   createInvite,
   createRule,
   createTask,
+  ensureSolo,
   getGroup,
   getGroupAvatar,
   joinGroup,
   listGroups,
   revokeInvite,
   setGroupAvatar,
+  updateBalancePolicy,
   updateGroup,
   updateRule,
   updateTask,
 } from "../services/group.service.js";
 import {
+  balancePolicySchema,
   createGroupSchema,
   groupRuleSchema,
   groupTaskSchema,
@@ -26,6 +29,10 @@ import { objectId } from "../validators/social.validators.js";
 
 export async function addGroup(req: Request, res: Response) {
   res.status(201).json(await createGroup(actorId(req), createGroupSchema.parse(req.body)));
+}
+
+export async function openSolo(req: Request, res: Response) {
+  res.json(await ensureSolo(actorId(req)));
 }
 
 export async function viewGroups(req: Request, res: Response) {
@@ -94,4 +101,13 @@ export async function editRule(req: Request, res: Response) {
     groupRuleSchema.parse(req.body),
   );
   res.json(rule);
+}
+
+export async function editBalancePolicy(req: Request, res: Response) {
+  const policy = await updateBalancePolicy(
+    objectId.parse(req.params.groupId),
+    actorId(req),
+    balancePolicySchema.parse(req.body),
+  );
+  res.json(policy);
 }

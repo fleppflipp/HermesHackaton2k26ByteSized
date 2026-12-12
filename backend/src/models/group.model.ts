@@ -1,5 +1,5 @@
 import { model, Schema } from "mongoose";
-import type { AppPolicy, Group, GroupMember, GroupRule, GroupTask, Position } from "../types/social.js";
+import type { AppPolicy, BalancePolicy, Group, GroupMember, GroupRule, GroupTask, Position } from "../types/social.js";
 import { avatarSchema } from "./user.model.js";
 
 const memberSchema = new Schema<GroupMember>(
@@ -19,12 +19,23 @@ const appPolicySchema = new Schema<AppPolicy>(
   { _id: false },
 );
 
+const balancePolicySchema = new Schema<BalancePolicy>(
+  {
+    enabled: { type: Boolean, required: true },
+    appIds: { type: [String], required: true },
+    effect: { type: String, enum: ["block", "log"], required: true },
+    startingBalanceMinutes: { type: Number, required: true, default: 0 },
+  },
+  { _id: false },
+);
+
 const taskSchema = new Schema<GroupTask>({
   title: { type: String, required: true },
   description: { type: String, required: true },
   cadence: { type: String, enum: ["once", "daily"], required: true },
   rewardMinutes: { type: Number, required: true },
   minMemberApprovals: { type: Number, required: true },
+  minSteps: Number,
   pendingAppPolicy: appPolicySchema,
   enabled: { type: Boolean, required: true },
 });
@@ -69,10 +80,12 @@ const groupSchema = new Schema<Group>(
     name: { type: String, required: true },
     description: { type: String, default: "" },
     avatar: avatarSchema,
+    soloOwnerId: { type: Schema.Types.ObjectId, unique: true, sparse: true },
     members: { type: [memberSchema], required: true },
     invite: { type: inviteSchema, select: false },
     tasks: [taskSchema],
     rules: [ruleSchema],
+    balancePolicy: balancePolicySchema,
     policyUpdatedAt: Date,
   },
   { timestamps: { createdAt: true, updatedAt: false } },
