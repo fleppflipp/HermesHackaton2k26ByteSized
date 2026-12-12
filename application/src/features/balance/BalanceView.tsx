@@ -27,7 +27,15 @@ import { loadBalance, savePolicy, signed, type Policy } from "./balanceApi";
 import modules from "./BalanceView.module.css";
 import { syncBalances } from "./sync";
 
-export function BalanceView({ detail = false, initialId }: { detail?: boolean; initialId?: string }) {
+export function BalanceView({
+  detail = false,
+  initialId,
+  reloadKey = 0,
+}: {
+  detail?: boolean;
+  initialId?: string;
+  reloadKey?: number;
+}) {
   const [id, setId] = useState(initialId);
   const load = useCallback(
     async (signal: AbortSignal) => {
@@ -39,6 +47,9 @@ export function BalanceView({ detail = false, initialId }: { detail?: boolean; i
     [id],
   );
   const { state, refresh } = useScreenData(load);
+  useEffect(() => {
+    if (reloadKey) refresh();
+  }, [reloadKey, refresh]);
   const ui = useUiStyles();
   const styles = modules[useTheme()];
   if (state.status === "loading") return <Loading label="Loading balance…" />;

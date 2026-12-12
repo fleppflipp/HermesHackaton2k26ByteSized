@@ -234,7 +234,7 @@ export async function updateBalancePolicy(groupId: Types.ObjectId, userId: Types
   await requireOwner(groupId, userId);
   await GroupModel.updateOne(
     { _id: groupId },
-    { $set: { balancePolicy: policy }, $currentDate: { policyUpdatedAt: true } },
+    { $set: { balancePolicy: policy }, $currentDate: { policyUpdatedAt: true, balancePolicyUpdatedAt: true } },
   );
   return policy;
 }

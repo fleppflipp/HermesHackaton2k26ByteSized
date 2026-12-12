@@ -1,5 +1,5 @@
 import { useFocusEffect } from "expo-router";
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 import { Alert, AppState, Platform } from "react-native";
 
 import { Action, ScreenScroll } from "@/components/ui";
@@ -12,6 +12,7 @@ import { DeviceUsage, useDeviceUsage } from "@/features/usage/DeviceUsage";
 
 export function TodayScreen() {
   const usage = useDeviceUsage();
+  const [balanceReload, setBalanceReload] = useState(0);
   const currentUserId = userId;
   useFocusEffect(
     useCallback(() => {
@@ -26,7 +27,13 @@ export function TodayScreen() {
     }, []),
   );
   return (
-    <ScreenScroll refreshing={usage.refreshing} onRefresh={usage.refresh}>
+    <ScreenScroll
+      refreshing={usage.refreshing}
+      onRefresh={() => {
+        usage.refresh();
+        setBalanceReload((count) => count + 1);
+      }}
+    >
       {pushConfigured && currentUserId && (
         <Action
           secondary
@@ -41,7 +48,7 @@ export function TodayScreen() {
       {__DEV__ && Platform.OS === "android" && (
         <Action secondary label="Send test notification" onPress={() => void sendTestNotification()} />
       )}
-      <BalanceView />
+      <BalanceView reloadKey={balanceReload} />
       <StreakView />
       <DeviceUsage usage={usage} />
     </ScreenScroll>

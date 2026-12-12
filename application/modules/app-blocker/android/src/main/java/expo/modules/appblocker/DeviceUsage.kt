@@ -22,6 +22,7 @@ internal class DeviceUsage(private val context: Context) {
     val events = context.getSystemService(UsageStatsManager::class.java).queryEvents(checkpoint, end)
     val event = UsageEvents.Event()
     var active: String? = null
+    var activeClass: String? = null
     var started = checkpoint
     fun close(at: Long) {
       val pkg = active
@@ -31,16 +32,23 @@ internal class DeviceUsage(private val context: Context) {
           .put("startedAtMs", started).put("durationSeconds", seconds))
       }
       active = null
+      activeClass = null
     }
     while (events.hasNextEvent()) {
       events.getNextEvent(event)
       when (event.eventType) {
-        UsageEvents.Event.ACTIVITY_RESUMED -> if (event.packageName != active) {
-          close(event.timeStamp)
-          active = event.packageName
-          started = event.timeStamp
+        UsageEvents.Event.ACTIVITY_RESUMED -> {
+          if (event.packageName != active) {
+            close(event.timeStamp)
+            active = event.packageName
+            started = event.timeStamp
+          }
+          activeClass = event.className
         }
-        UsageEvents.Event.ACTIVITY_PAUSED, UsageEvents.Event.ACTIVITY_STOPPED -> if (event.packageName == active) close(event.timeStamp)
+        // Moving between screens of one app logs "A paused, B resumed, A stopped", so only the
+        // foreground activity's pause ends the session; stop events arrive late and are ignored.
+        UsageEvents.Event.ACTIVITY_PAUSED ->
+          if (event.packageName == active && event.className == activeClass) close(event.timeStamp)
         UsageEvents.Event.SCREEN_NON_INTERACTIVE, UsageEvents.Event.DEVICE_SHUTDOWN, UsageEvents.Event.DEVICE_STARTUP -> close(event.timeStamp)
       }
     }

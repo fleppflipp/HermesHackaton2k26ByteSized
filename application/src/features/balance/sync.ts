@@ -1,4 +1,4 @@
-import { getGroups, request, userId } from "@/features/api";
+import { getGroups, request, result, source, userId } from "@/features/api";
 import { ackBalanceUsage, prepareBalanceUsage, setBalanceBlockedApps } from "../../../modules/app-blocker";
 import type { Policy } from "./balanceApi";
 
@@ -18,37 +18,51 @@ async function sync() {
   ]);
   const blocked = new Set<string>();
   let usageAvailable = true;
+  let failure: unknown;
+  // Each scope syncs on its own, so one failing group does not hold back the others.
   for (const id of [solo.id, ...groups.map((g) => g.id)]) {
-    const path = `/groups/${id}`;
-    const { balancePolicy } = await request<{ balancePolicy: Policy | null }>(path);
-    const key = `${userId}:${id}`;
-    if (!balancePolicy) continue;
-    if (!balancePolicy.enabled) {
-      await prepareBalanceUsage(key, []);
-      continue;
+    try {
+      if (!(await syncScope(id, blocked))) usageAvailable = false;
+    } catch (error) {
+      failure ??= error;
     }
-    const events = await prepareBalanceUsage(key, balancePolicy.appIds);
-    if (events === null) usageAvailable = false;
-    for (const event of events ?? []) {
-      await request(path + "/usage", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          eventId: event.eventId,
-          appId: event.appId,
-          startedAt: new Date(event.startedAtMs).toISOString(),
-          durationSeconds: event.durationSeconds,
-        }),
-      });
-      await ackBalanceUsage(key, event.eventId);
-    }
-    const result = await request<{ decisions: { source: string; effect: string; appId: string }[] }>(
-      path + "/rules/evaluate",
-      { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" },
-    );
-    for (const decision of result.decisions)
-      if (decision.source === "balance" && decision.effect === "block") blocked.add(decision.appId);
   }
+  if (failure) throw failure;
   await setBalanceBlockedApps([...blocked]);
   return usageAvailable;
+}
+async function syncScope(id: string, blocked: Set<string>) {
+  const path = `/groups/${id}`;
+  const { balancePolicy } = await request<{ balancePolicy: Policy | null }>(path);
+  const key = `${userId}:${id}`;
+  if (!balancePolicy) return true;
+  if (!balancePolicy.enabled) {
+    await prepareBalanceUsage(key, []);
+    return true;
+  }
+  const events = await prepareBalanceUsage(key, balancePolicy.appIds);
+  for (const event of events ?? []) {
+    const { uri, headers } = source(path + "/usage");
+    const response = await fetch(uri, {
+      method: "POST",
+      headers: { ...headers, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        eventId: event.eventId,
+        appId: event.appId,
+        startedAt: new Date(event.startedAtMs).toISOString(),
+        durationSeconds: event.durationSeconds,
+      }),
+    });
+    // A 400 is a permanent rejection (e.g. usage before rejoining, a skewed clock). Retrying it
+    // would fail forever and keep every later event in the queue from being debited, so drop it.
+    if (response.status !== 400) await result(response);
+    await ackBalanceUsage(key, event.eventId);
+  }
+  const evaluated = await request<{ decisions: { source: string; effect: string; appId: string }[] }>(
+    path + "/rules/evaluate",
+    { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" },
+  );
+  for (const decision of evaluated.decisions)
+    if (decision.source === "balance" && decision.effect === "block") blocked.add(decision.appId);
+  return events !== null;
 }

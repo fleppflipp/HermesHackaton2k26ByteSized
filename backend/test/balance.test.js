@@ -254,6 +254,32 @@ describe("spendable screen time balance API", () => {
     assert.equal(memberStat.spentSeconds, 450);
   });
 
+  it("debits usage that started before a later task edit", async () => {
+    const { owner, member, path } = await setupGroup();
+    await request(`${path}/balance-policy`, {
+      actor: owner.id,
+      method: "PUT",
+      body: { enabled: true, appIds: ["com.whatsapp"], effect: "block", startingBalanceMinutes: 26 },
+    });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    const usageStart = new Date();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    await request(`${path}/tasks`, {
+      actor: owner.id,
+      method: "POST",
+      body: { title: "Walk", description: "Walk 10 steps", rewardMinutes: 5, minMemberApprovals: 1, minSteps: 10 },
+      status: 201,
+    });
+
+    await request(`${path}/usage`, {
+      actor: member.id,
+      method: "POST",
+      body: { eventId: "wa-1", appId: "com.whatsapp", startedAt: usageStart.toISOString(), durationSeconds: 600 },
+    });
+    const balance = await request(`${path}/balance`, { actor: member.id });
+    assert.equal(balance.balanceSeconds, 26 * 60 - 600);
+  });
+
   it("logs balance exceeded usage when effect is log", async () => {
     const { owner, member, path } = await setupGroup();
     await request(`${path}/balance-policy`, {
