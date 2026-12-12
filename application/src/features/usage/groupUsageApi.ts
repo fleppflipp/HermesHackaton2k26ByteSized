@@ -1,16 +1,5 @@
-declare const process: {
-  env: {
-    EXPO_PUBLIC_API_URL?: string;
-    EXPO_PUBLIC_DEV_USER_ID?: string;
-  };
-};
+import { request, userId } from "../api";
 
-const apiUrl = process.env.EXPO_PUBLIC_API_URL?.trim().replace(/\/+$/, "");
-const userId = process.env.EXPO_PUBLIC_DEV_USER_ID?.trim();
-
-export const isGroupUsageConfigured = __DEV__ && Boolean(apiUrl && userId);
-
-export type Group = { id: string; name: string };
 type GroupDetails = {
   members: { userId: string; profile?: { displayName: string } }[];
 };
@@ -31,21 +20,6 @@ type GroupStats = {
   }[];
 };
 
-async function get<T>(path: string, signal: AbortSignal): Promise<T> {
-  if (!isGroupUsageConfigured || !apiUrl || !userId) {
-    throw new Error("Missing development API configuration");
-  }
-  const response = await fetch(`${apiUrl}/api${path}`, { headers: { "X-User-Id": userId }, signal });
-  if (!response.ok) {
-    throw new Error(`Group API returned ${response.status}`);
-  }
-  return (await response.json()) as T;
-}
-
-export function getGroups(signal: AbortSignal) {
-  return get<Group[]>("/groups", signal);
-}
-
 export async function getTodayGroupUsage(groupId: string, signal: AbortSignal) {
   const from = new Date();
   from.setHours(0, 0, 0, 0);
@@ -54,8 +28,8 @@ export async function getTodayGroupUsage(groupId: string, signal: AbortSignal) {
   const window = new URLSearchParams({ from: from.toISOString(), to: to.toISOString() });
   const groupPath = `/groups/${encodeURIComponent(groupId)}`;
   const [details, stats] = await Promise.all([
-    get<GroupDetails>(groupPath, signal),
-    get<GroupStats>(`${groupPath}/stats?${window.toString()}`, signal),
+    request<GroupDetails>(groupPath, { signal }),
+    request<GroupStats>(`${groupPath}/stats?${window.toString()}`, { signal }),
   ]);
   const names = new Map(details.members.map((member) => [member.userId, member.profile?.displayName]));
   const nameFor = (id: string) => (id === userId ? "You" : (names.get(id) ?? "Group member"));

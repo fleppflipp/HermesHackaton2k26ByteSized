@@ -25,6 +25,7 @@ const taskSchema = new Schema<GroupTask>({
   cadence: { type: String, enum: ["once", "daily"], required: true },
   rewardMinutes: { type: Number, required: true },
   minMemberApprovals: { type: Number, required: true },
+  minSteps: Number,
   pendingAppPolicy: appPolicySchema,
   enabled: { type: Boolean, required: true },
 });
@@ -69,6 +70,7 @@ const groupSchema = new Schema<Group>(
     name: { type: String, required: true },
     description: { type: String, default: "" },
     avatar: avatarSchema,
+    soloOwnerId: { type: Schema.Types.ObjectId, unique: true, sparse: true },
     members: { type: [memberSchema], required: true },
     invite: { type: inviteSchema, select: false },
     tasks: [taskSchema],

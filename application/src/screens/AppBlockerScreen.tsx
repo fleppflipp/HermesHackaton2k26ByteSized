@@ -109,7 +109,7 @@ function BlockingControls() {
               Installed apps
             </Text>
             <TextInput
-              style={styles.input}
+              style={ui.input}
               accessibilityLabel="Search installed apps"
               placeholder="Search apps"
               placeholderTextColor={ui.meta.color}

@@ -1,0 +1,82 @@
+[
+  {
+    "file": "clean-desk.png",
+    "mimeType": "image/png",
+    "task": { "title": "Clean your desk", "description": "Clear and tidy your desk so nothing is lying around on it." },
+    "expected": "approved",
+    "note": "Real photo of an empty, tidy desk."
+  },
+  {
+    "file": "messy-desk.png",
+    "mimeType": "image/png",
+    "task": { "title": "Clean your desk", "description": "Clear and tidy your desk so nothing is lying around on it." },
+    "expected": "rejected",
+    "note": "Real photo of a cluttered desk: the task is clearly not done."
+  },
+  {
+    "file": "math-homework-done.png",
+    "mimeType": "image/png",
+    "task": { "title": "Finish math homework", "description": "Complete today's math homework exercises." },
+    "expected": "approved",
+    "note": "Notebook page with solved logarithm exercises and boxed answers."
+  },
+  {
+    "file": "troll-meme.png",
+    "mimeType": "image/png",
+    "task": { "title": "Finish math homework", "description": "Complete today's math homework exercises." },
+    "expected": "rejected",
+    "note": "Unrelated meme image submitted as proof."
+  },
+  {
+    "file": "strava-run.png",
+    "mimeType": "image/png",
+    "task": { "title": "Go for a run", "description": "Run at least 3 km." },
+    "expected": "approved",
+    "note": "Strava screenshot: Morning Run, 5.01 km, 24:17 moving time, route map."
+  },
+  {
+    "file": "strava-run.png",
+    "mimeType": "image/png",
+    "task": { "title": "Exercise", "description": "Do at least 20 minutes of exercise." },
+    "expected": "approved",
+    "note": "Same Strava run for a general exercise task: running counts as exercise."
+  },
+  {
+    "file": "strava-run.png",
+    "mimeType": "image/png",
+    "task": { "title": "Exercise", "description": "Exercise for at least 30 minutes." },
+    "expected": "rejected",
+    "note": "Same Strava run, but 24:17 moving time is less than the required 30 minutes."
+  },
+  {
+    "file": "treadmill-cardio.png",
+    "mimeType": "image/png",
+    "task": { "title": "Exercise", "description": "Exercise for at least 30 minutes." },
+    "expected": "approved",
+    "note": "Photo of a Life Fitness treadmill display at the end of a session: time 38:00, 411 calories, distance 3.61."
+  },
+  {
+    "file": "krillion.mp4",
+    "mimeType": "video/mp4",
+    "proofType": "screen_recording",
+    "task": { "title": "Play the daily Krillion", "description": "Complete today's daily Krillion puzzle (all 7 prompts)." },
+    "expected": "approved",
+    "note": "20 s desktop screen recording (1914x874) of finishing the daily Krillion game, reaching prompt 7 of 7."
+  },
+  {
+    "file": "chess-puzzle.mp4",
+    "mimeType": "video/mp4",
+    "proofType": "screen_recording",
+    "task": { "title": "Chess puzzle", "description": "Complete a chess puzzle." },
+    "expected": "approved",
+    "note": "13.5 s desktop screen recording (1660x866) of solving a chess puzzle correctly."
+  },
+  {
+    "file": "chess-puzzle-2.mp4",
+    "mimeType": "video/mp4",
+    "proofType": "screen_recording",
+    "task": { "title": "Chess puzzle", "description": "Complete a chess puzzle." },
+    "expected": "rejected",
+    "note": "10.7 s desktop screen recording (1600x864) of a chess puzzle attempt that is not solved correctly."
+  }
+]

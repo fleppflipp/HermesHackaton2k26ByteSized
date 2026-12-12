@@ -5,6 +5,7 @@ import {
   createInvite,
   createRule,
   createTask,
+  ensureSolo,
   getGroup,
   getGroupAvatar,
   joinGroup,
@@ -26,6 +27,10 @@ import { objectId } from "../validators/social.validators.js";
 
 export async function addGroup(req: Request, res: Response) {
   res.status(201).json(await createGroup(actorId(req), createGroupSchema.parse(req.body)));
+}
+
+export async function openSolo(req: Request, res: Response) {
+  res.json(await ensureSolo(actorId(req)));
 }
 
 export async function viewGroups(req: Request, res: Response) {

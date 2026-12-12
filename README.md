@@ -52,19 +52,42 @@ The social routes are available in development and test mode. Create a local pro
 | `GET /api/groups/:groupId`, `PUT /api/groups/:groupId` | Read group details or replace the name and description. |
 | `POST /api/groups/:groupId/invite`, `DELETE /api/groups/:groupId/invite` | Issue a reusable token valid for 24 hours or revoke it. Issuing a token replaces the previous one. |
 | `POST /api/groups/join` | Join a group with `{"token":"…"}`. |
-| `POST /api/groups/:groupId/tasks`, `PUT /api/groups/:groupId/tasks/:taskId` | Configure a task with `title`, `description`, `rewardMinutes`, and optional `minMemberApprovals`, `cadence`, `enabled`, and `pendingAppPolicy`. |
+| `POST /api/groups/:groupId/tasks`, `PUT /api/groups/:groupId/tasks/:taskId` | Configure a task with `title`, `description`, `rewardMinutes`, and optional `minSteps` (1 to 100000, the target for step-count proof), `minMemberApprovals`, `cadence`, `enabled`, and `pendingAppPolicy`. |
+| `POST /api/groups/:groupId/proofs?type=screenshot\|video\|screen_recording`, `GET /api/groups/:groupId/proofs/:fileId` | Upload a proof file as a raw request body, then read it back as a member. See the proof files section below. |
 | `POST /api/groups/:groupId/tasks/:taskId/submissions`, `GET /api/groups/:groupId/submissions` | Submit a proof or list recent group submissions. |
 | `POST /api/groups/:groupId/submissions/:submissionId/review`, `POST /api/groups/:groupId/submissions/:submissionId/approvals` | Retry a pending AI review or approve a specific proof with `{"attempt":2}`. |
 | `POST /api/groups/:groupId/rules`, `PUT /api/groups/:groupId/rules/:ruleId` | Configure group location and togetherness rules. |
 | `POST /api/groups/:groupId/rules/evaluate` | Get current block and log decisions for the calling member. Send an optional `position` with `latitude` and `longitude`. |
 | `POST /api/groups/:groupId/usage`, `GET /api/groups/:groupId/stats` | Record app usage or read per-member totals and the wall of shame. Statistics accept optional ISO timestamps `from` (inclusive) and `to` (exclusive). |
 
-Task cadence defaults to `once`. Daily tasks use UTC calendar days. Proof is required for every submission. Send `{"proof":{"type":"step_count","stepCount":1200}}` or use `video`, `screen_recording`, or `screenshot` with a `fileId` known to the proof reviewer. Invite enough members before setting a nonzero approval threshold. The task reward and threshold are captured with each proof attempt. A member can retry a rejected attempt and a group counts each member's completed occurrence once.
+Task cadence defaults to `once`. Daily tasks use UTC calendar days. Proof is required for every submission. Send `{"proof":{"type":"step_count","stepCount":1200}}` for a task that has `minSteps`, or `{"proof":{"type":"screenshot","fileId":"<24 hex>"}}` (also `video` or `screen_recording`) with a `fileId` returned by a proof upload. Invite enough members before setting a nonzero approval threshold. The task reward and threshold are captured with each proof attempt. A member can retry a rejected attempt and a group counts each member's completed occurrence once.
 
-Set `AI_REVIEW_URL` to connect a proof reviewer and optionally set `AI_REVIEW_TOKEN` for its bearer token. The backend posts a JSON object with `task` and `proof` and expects `{"status":"approved"}` or `{"status":"rejected"}`. A submission stays pending when the reviewer is unavailable. Positive AI review and the required number of distinct approvals from other members earn the reward.
+### Mobile tasks and reviews
+
+For a development build, set `EXPO_PUBLIC_API_URL=http://10.0.2.2:8080` (Android emulator) and `EXPO_PUBLIC_DEV_USER_ID=<profile id>` in `application/.env.local`. Run `npm ci` and rebuild with `npx expo run:android` from `application/` for the file picker and video player. Use the same profile as group statistics. Keep Azure credentials exclusively in the backend.
+
+Open **Tasks** from Today or the tab bar. Add a solo task or select a group. Owners can configure a reward, optional step target and required approvals. Submit a file or enter a self-reported step count. Group members can inspect submitted proof before approving. Pull to refresh or retry a pending AI review. A rejected attempt needs fresh proof.
+
+`PUT /api/groups/solo` returns the caller's private task space ID, creating it once. It uses the same task and proof endpoints, has no invites and is excluded from group lists. `GET /api/groups/:groupId/submissions?view=tasks` returns the caller's current daily and one-time submissions plus pending reviews, including earlier days.
+
+### Proof files and AI review
+
+Upload media first, then submit it. `POST /api/groups/:groupId/proofs?type=screenshot|video|screen_recording` takes the raw file as the body with a matching `Content-Type`: `image/png`, `image/jpeg` or `image/webp` for `screenshot` (up to 10 MiB), and `video/mp4` or `video/quicktime` for the video types (up to 100 MiB, 1 to 60 seconds). It returns `201` with `fileId`, `type`, `mimeType`, `sizeBytes`, `url` and, for videos, `durationSeconds`. Group members can fetch the file from `GET /api/groups/:groupId/proofs/:fileId`. Files are stored in `backend/uploads/proofs/` (ignored by Git). Errors are `{ error, code }`: `400 VALIDATION_ERROR`, `403 GROUP_MEMBERSHIP_REQUIRED`, `409 PROOF_REUSED` (you already uploaded the same bytes in this group), `413 PAYLOAD_TOO_LARGE`, `415 INVALID_PROOF_FILE` (type not allowed or the content does not match), and `422 VIDEO_TOO_SHORT`, `VIDEO_TOO_LONG` or `UNREADABLE_VIDEO`.
+
+A submission with a media proof fails with `404 PROOF_FILE_NOT_FOUND` (not your file or not in this group), `409 PROOF_TYPE_MISMATCH` or `409 PROOF_FILE_USED`. A file backs one submission. A step-count proof on a task without `minSteps` fails with `409 STEP_TARGET_MISSING`.
+
+Step counts need no AI: the proof is approved when `stepCount` reaches the task's `minSteps`. Screenshots and videos are reviewed by an Azure OpenAI vision model. Videos are sampled into 3 to 8 evenly spaced frames with the bundled `ffmpeg-static`. The submission returns `aiStatus`, `aiReason` (one or two sentences) and `aiConfidence` (`low`, `medium` or `high`) once decided. A low-confidence verdict that is not conclusive is rejected. Review runs inside the submit request and can take about 10 seconds. If the model is unavailable or review is not configured, the submission stays `pending`. Poll `GET /api/groups/:groupId/submissions?taskId=` and use the review endpoint to retry. A positive AI review and the required number of distinct approvals from other members earn the reward.
+
+Enable review by setting all three variables in `backend/.env` (see `.env.example`). Without them the server logs `AI proof review disabled` and media proofs stay pending.
+
+| Variable | Example |
+| --- | --- |
+| `AZURE_OPENAI_ENDPOINT` | `https://YOUR-RESOURCE.openai.azure.com/openai/v1/` |
+| `AZURE_OPENAI_API_KEY` | your Azure key |
+| `AZURE_OPENAI_DEPLOYMENT` | `gpt-4.1-mini` (the deployment name) |
 
 A location rule has a `name`, `type: "location"`, an `effect` of `"block"` or `"log"`, `appIds`, and `config: { position, radiusMeters, userIds }`. A togetherness rule has `type: "togetherness"`, `effect: "block"` and `config: { radiusMeters, minMembers }`. Members report their own positions through rule evaluation. The MVP runs in one server process. Presence expires after 90 seconds and resets on restart. The mobile app enforces the returned blocks.
 
 Usage accepts `eventId`, `appId`, `startedAt`, `durationSeconds`, and an optional position for the reported usage. Split intervals when the location, policy, or task completion changes. Retries reuse the same event ID. Usage that started before the latest group policy edit still counts toward screen time and carries `policyEvaluated: false`. Stats group events by their start time and include the location wall of shame and `pendingTaskUsage`. The MVP reports earned minutes and actual usage. A spendable time balance and enforcement based on that balance are deferred.
 
-Run `npm test` from `backend/` with MongoDB running. Set `TEST_MONGO_URI` if the test server uses an address other than `mongodb://127.0.0.1:27017`. The suite creates and removes its own test database.
+Run `npm test` from `backend/` with MongoDB running. Set `TEST_MONGO_URI` if the test server uses an address other than `mongodb://127.0.0.1:27017`. The suite creates and removes its own test database and proof files. It uses a fake reviewer and a local mock model server, never real Azure, and generates its test videos with `ffmpeg-static`.

@@ -14,6 +14,7 @@ import {
   editGroup,
   editRule,
   editTask,
+  openSolo,
   redeemInvite,
   removeInvite,
   uploadGroupAvatar,
@@ -21,7 +22,9 @@ import {
   viewGroupAvatar,
   viewGroups,
 } from "../controllers/group.controller.js";
+import { uploadProof, viewProof } from "../controllers/proof.controller.js";
 import { avatarBody } from "../middlewares/avatar.middleware.js";
+import { proofBody } from "../middlewares/proofUpload.middleware.js";
 import type { ProofReviewer } from "../types/social.js";
 
 export function createGroupsRouter(reviewer?: ProofReviewer) {
@@ -31,12 +34,15 @@ export function createGroupsRouter(reviewer?: ProofReviewer) {
   router.get("/", viewGroups);
   router.post("/", addGroup);
   router.post("/join", redeemInvite);
+  router.put("/solo", openSolo);
   router.get("/:groupId", viewGroup);
   router.put("/:groupId", editGroup);
   router.post("/:groupId/invite", addInvite);
   router.delete("/:groupId/invite", removeInvite);
   router.get("/:groupId/avatar", viewGroupAvatar);
   router.put("/:groupId/avatar", avatarBody, uploadGroupAvatar);
+  router.post("/:groupId/proofs", proofBody, uploadProof);
+  router.get("/:groupId/proofs/:fileId", viewProof);
   router.post("/:groupId/tasks", addTask);
   router.put("/:groupId/tasks/:taskId", editTask);
   router.post("/:groupId/tasks/:taskId/submissions", activity.submitTask);

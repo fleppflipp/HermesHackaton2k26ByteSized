@@ -49,9 +49,19 @@ export async function createGroup(userId: Types.ObjectId, profile: GroupProfile)
   return groupSummary(group, member);
 }
 
+export async function ensureSolo(userId: Types.ObjectId) {
+  await requireUser(userId);
+  const group = await GroupModel.findOneAndUpdate(
+    { soloOwnerId: userId },
+    { $setOnInsert: { name: "Solo", members: [{ userId, role: "owner", joinedAt: new Date() }] } },
+    { upsert: true, returnDocument: "after" },
+  ).lean();
+  return { id: group._id.toString() };
+}
+
 export async function listGroups(userId: Types.ObjectId) {
   await requireUser(userId);
-  const summaries = await GroupModel.find({ "members.userId": userId })
+  const summaries = await GroupModel.find({ "members.userId": userId, soloOwnerId: { $exists: false } })
     .select("name description avatar.mimeType members createdAt")
     .sort({ createdAt: -1 })
     .lean();
@@ -89,7 +99,8 @@ export async function updateGroup(groupId: Types.ObjectId, userId: Types.ObjectI
 }
 
 export async function createInvite(groupId: Types.ObjectId, userId: Types.ObjectId) {
-  await requireOwner(groupId, userId);
+  const group = await requireOwner(groupId, userId);
+  if (group.soloOwnerId) throw new AppError(403, "Solo tasks are private", "SOLO_INVITE_FORBIDDEN");
   const token = randomBytes(32).toString("base64url");
   const expiresAt = new Date(Date.now() + INVITE_LIFETIME_MS);
   await GroupModel.updateOne({ _id: groupId }, { $set: { invite: { tokenHash: inviteHash(token), expiresAt } } });
@@ -103,7 +114,11 @@ export async function revokeInvite(groupId: Types.ObjectId, userId: Types.Object
 
 export async function joinGroup(userId: Types.ObjectId, token: string) {
   await requireUser(userId);
-  const activeInvite = { "invite.tokenHash": inviteHash(token), "invite.expiresAt": { $gt: new Date() } };
+  const activeInvite = {
+    soloOwnerId: { $exists: false },
+    "invite.tokenHash": inviteHash(token),
+    "invite.expiresAt": { $gt: new Date() },
+  };
   const member = { userId, role: "member", joinedAt: new Date() } satisfies GroupMember;
   const joined = await GroupModel.findOneAndUpdate(
     { ...activeInvite, "members.userId": { $ne: userId }, [`members.${MAX_GROUP_MEMBERS - 1}`]: { $exists: false } },
