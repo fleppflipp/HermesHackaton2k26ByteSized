@@ -94,7 +94,7 @@ function BlockingControls() {
           {!serviceEnabled && (
             <PermissionCard
               title="Accessibility"
-              description="Enable Jelen's app blocking service in Android settings."
+              description="Enable Prezent's app blocking service in Android settings."
               actionLabel="Open accessibility settings"
               openSettings={openAccessibilitySettings}
             />
@@ -160,7 +160,7 @@ export function AppBlockerScreen() {
       <ScreenScroll>
         <Panel>
           <Text style={ui.title}>App blocking</Text>
-          <Text style={ui.meta}>App blocking is available in the Jelen Android development build.</Text>
+          <Text style={ui.meta}>App blocking is available in the Prezent Android development build.</Text>
         </Panel>
       </ScreenScroll>
     );

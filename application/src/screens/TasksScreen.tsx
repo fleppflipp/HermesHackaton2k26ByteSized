@@ -1,10 +1,10 @@
-import { useFocusEffect } from "expo-router";
+import { useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useVideoPlayer, VideoView, type VideoSource } from "expo-video";
 import { useCallback, useEffect, useState } from "react";
 import { Image, Text, View } from "react-native";
 
 import { Action, Loading, LoadError, Panel, ScreenScroll, Section, useUiStyles } from "@/components/ui";
-import { getGroups, source, userId } from "@/features/api";
+import { getGroups, isApiConfigured, source, userId } from "@/features/api";
 import { Choice, NewTask, ProofForm, useTaskAction } from "@/features/tasks/TaskForms";
 import { loadTasks, loadScreenshot, review, type Submission } from "@/features/tasks/tasksApi";
 import { useScreenData } from "@/hooks/useScreenData";
@@ -263,6 +263,23 @@ function TaskList({ id, select }: { id?: string; select: (id?: string) => void }
 }
 
 export function TasksScreen() {
-  const [id, select] = useState<string>();
+  const ui = useUiStyles();
+  const { groupId } = useLocalSearchParams<{ groupId?: string }>();
+  if (isApiConfigured)
+    return <ScopedTasks key={groupId ?? "solo"} initialId={groupId === "solo" ? undefined : groupId} />;
+  return (
+    <ScreenScroll>
+      <Panel>
+        <Text style={ui.title}>Tasks and reviews</Text>
+        <Text style={ui.body}>
+          Connect the development API and a test profile to create tasks, submit proof and earn screen time.
+        </Text>
+      </Panel>
+    </ScreenScroll>
+  );
+}
+
+function ScopedTasks({ initialId }: { initialId?: string }) {
+  const [id, select] = useState(initialId);
   return <TaskList key={id ?? "solo"} id={id} select={select} />;
 }

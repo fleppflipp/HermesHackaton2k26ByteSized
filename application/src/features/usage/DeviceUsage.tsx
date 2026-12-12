@@ -49,7 +49,7 @@ export function DeviceUsage({
     return (
       <Panel>
         <Text style={ui.title}>Today&apos;s app usage</Text>
-        <Text style={ui.meta}>Device usage is available in the Jelen Android development build.</Text>
+        <Text style={ui.meta}>Device usage is available in the Prezent Android development build.</Text>
       </Panel>
     );
   }
@@ -57,7 +57,7 @@ export function DeviceUsage({
     return (
       <PermissionCard
         title="Today's app usage"
-        description="To see your statistics, grant Jelen usage access in Android settings."
+        description="To see your statistics, grant Prezent usage access in Android settings."
         actionLabel="Open usage access settings"
         openSettings={openUsageAccessSettings}
       />

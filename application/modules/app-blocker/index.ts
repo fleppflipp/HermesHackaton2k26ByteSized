@@ -12,6 +12,9 @@ type AppBlockerNativeModule = {
   getInstalledApps(): Promise<InstalledApp[]>;
   getBlockedApps(): Promise<string[]>;
   setBlockedApps(packages: string[]): Promise<void>;
+  setBalanceBlockedApps?(packages: string[]): Promise<void>;
+  prepareBalanceUsage?(scope: string, appIds: string[]): Promise<BalanceUsage[] | null>;
+  ackBalanceUsage?(scope: string, eventId: string): Promise<void>;
   isBlockingEnabled(): Promise<boolean>;
   setBlockingEnabled(enabled: boolean): Promise<void>;
   getTodayUsage?: () => Promise<AppUsage[] | null>;
@@ -19,6 +22,7 @@ type AppBlockerNativeModule = {
 };
 
 export type AppUsage = InstalledApp & { durationSeconds: number };
+export type BalanceUsage = { eventId: string; appId: string; startedAtMs: number; durationSeconds: number };
 
 const nativeModule =
   Platform.OS === "android" ? requireOptionalNativeModule<AppBlockerNativeModule>("AppBlocker") : null;
@@ -45,6 +49,16 @@ export async function getBlockedApps(): Promise<string[]> {
 
 export async function setBlockedApps(packages: string[]): Promise<void> {
   await nativeModule?.setBlockedApps(packages);
+}
+
+export async function setBalanceBlockedApps(packages: string[]): Promise<void> {
+  await nativeModule?.setBalanceBlockedApps?.(packages);
+}
+export async function prepareBalanceUsage(scope: string, appIds: string[]): Promise<BalanceUsage[] | null> {
+  return (await nativeModule?.prepareBalanceUsage?.(scope, appIds)) ?? null;
+}
+export async function ackBalanceUsage(scope: string, eventId: string): Promise<void> {
+  await nativeModule?.ackBalanceUsage?.(scope, eventId);
 }
 
 export async function isBlockingEnabled(): Promise<boolean> {

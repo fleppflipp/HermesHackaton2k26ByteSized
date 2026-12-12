@@ -26,11 +26,6 @@ class AppBlockerAccessibilityService : AccessibilityService() {
       return
     }
 
-    if (!BlockerStore.isBlockingEnabled(this)) {
-      overlayManager?.hide()
-      return
-    }
-
     if (BlockerStore.isPackageBlocked(this, pkg)) {
       val label = resolveAppLabel(pkg)
       overlayManager?.show(pkg, label)
