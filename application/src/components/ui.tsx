@@ -63,15 +63,26 @@ export function Panel({ children, style }: PropsWithChildren<{ style?: StyleProp
   return <View style={[styles.panel, style]}>{children}</View>;
 }
 
-export function Action({ label, onPress }: { label: string; onPress: () => void }) {
+export function Action({
+  label,
+  onPress,
+  secondary = false,
+  expanded,
+}: {
+  label: string;
+  onPress: () => void;
+  secondary?: boolean;
+  expanded?: boolean;
+}) {
   const styles = useUiStyles();
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityState={expanded === undefined ? undefined : { expanded }}
       onPress={onPress}
-      style={({ pressed }) => [styles.button, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.button, secondary && styles.secondaryButton, pressed && styles.pressed]}
     >
-      <Text style={styles.buttonLabel}>{label}</Text>
+      <Text style={[styles.buttonLabel, secondary && styles.accent]}>{label}</Text>
     </Pressable>
   );
 }

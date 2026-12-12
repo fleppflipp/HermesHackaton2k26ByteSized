@@ -138,7 +138,7 @@ export function NewTask({ path, refresh, others }: { others: number } & FormProp
       {!busy && (
         <View style={ui.choices}>
           <Action label="Create task" onPress={() => void run("Creating task…", save)} />
-          <Action label="Cancel" onPress={() => setOpen(false)} />
+          <Action secondary label="Cancel" onPress={() => setOpen(false)} />
         </View>
       )}
     </Panel>
@@ -161,7 +161,7 @@ export function ProofForm({
   const [uploaded, setUploaded] = useState<Proof>();
   const { busy, feedback, run } = useTaskAction(refresh);
   const [pickError, setPickError] = useState("");
-  if (!open) return <Action label={rejected ? "Try new proof" : "Add proof"} onPress={() => setOpen(true)} />;
+  if (!open) return <Action label={rejected ? "Try again" : "Add proof"} onPress={() => setOpen(true)} />;
   async function choose(type: Media) {
     setPickError("");
     try {
@@ -229,6 +229,7 @@ export function ProofForm({
           />
         )}
         <Action
+          secondary
           label="Cancel"
           onPress={() => {
             setOpen(false);

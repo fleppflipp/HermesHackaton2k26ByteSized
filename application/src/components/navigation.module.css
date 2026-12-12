@@ -18,6 +18,8 @@
 }
 
 .title {
+  flex: 1;
+  font-family: var(--font-display);
   color: var(--text);
   font-size: var(--size-title);
   line-height: var(--line-heading);
@@ -43,6 +45,7 @@
 }
 
 .tabLabel {
+  font-family: var(--font-body);
   font-size: var(--size-caption);
   line-height: var(--line-caption);
 }
@@ -68,7 +71,7 @@
 }
 
 .activeText {
-  color: var(--primary);
+  color: var(--text);
 }
 
 .inactiveText {

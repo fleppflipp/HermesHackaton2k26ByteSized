@@ -75,8 +75,7 @@ function BlockingControls() {
                   App blocking
                 </Text>
                 <Text style={ui.meta}>
-                  {enabled && serviceEnabled ? "Active" : "Inactive"} · {configuredCount}{" "}
-                  {configuredCount === 1 ? "app" : "apps"} selected
+                  {enabled ? "On" : "Off"} · {configuredCount} {configuredCount === 1 ? "app" : "apps"} selected
                 </Text>
               </View>
               <Switch
@@ -89,12 +88,11 @@ function BlockingControls() {
                 }}
               />
             </View>
-            <Text style={ui.meta}>When enabled, this blocks access to the selected apps.</Text>
           </Panel>
           {!serviceEnabled && (
             <PermissionCard
-              title="Accessibility"
-              description="Enable Prezent's app blocking service in Android settings."
+              title="App blocking needs permission"
+              description="Allow Prezent to block your selected apps in Android Accessibility settings."
               actionLabel="Open accessibility settings"
               openSettings={openAccessibilitySettings}
             />
@@ -125,9 +123,6 @@ function BlockingControls() {
         <View style={ui.row}>
           <View style={ui.rowCopy}>
             <Text style={ui.label}>{item.appName}</Text>
-            <Text style={ui.meta} numberOfLines={1}>
-              {item.packageName}
-            </Text>
           </View>
           <Switch
             accessibilityLabel={`Block ${item.appName}`}

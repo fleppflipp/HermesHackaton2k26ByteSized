@@ -28,32 +28,34 @@ function GroupDetails({ group }: { group: Group }) {
           <MemberUsage key={id} {...member} />
         ))}
       </Section>
-      <Section title="Usage logged by location">
-        {locationLogs.length === 0 && <Text style={ui.meta}>No usage logged by location today.</Text>}
-        {locationLogs.map((entry) => (
-          <View key={entry.id} style={ui.row}>
-            <View style={ui.rowCopy}>
-              <Text style={ui.label}>{entry.title}</Text>
-              <Text style={ui.meta}>
-                {entry.member} · {entry.app}
-              </Text>
+      {locationLogs.length > 0 && (
+        <Section title="Usage by location">
+          {locationLogs.map((entry) => (
+            <View key={entry.id} style={ui.row}>
+              <View style={ui.rowCopy}>
+                <Text style={ui.label}>{entry.title}</Text>
+                <Text style={ui.meta}>
+                  {entry.member} · {entry.app}
+                </Text>
+              </View>
+              <Text style={ui.meta}>{formatDuration(entry.seconds)}</Text>
             </View>
-            <Text style={ui.meta}>{formatDuration(entry.seconds)}</Text>
-          </View>
-        ))}
-      </Section>
-      <Section title="Usage logged after balance ran out">
-        {balanceLogs.length === 0 && <Text style={ui.meta}>No balance-exceeded usage logged today.</Text>}
-        {balanceLogs.map((entry) => (
-          <View key={entry.id} style={ui.row}>
-            <View style={ui.rowCopy}>
-              <Text style={ui.label}>{entry.member}</Text>
-              <Text style={ui.meta}>{entry.app}</Text>
+          ))}
+        </Section>
+      )}
+      {balanceLogs.length > 0 && (
+        <Section title="Usage beyond the balance">
+          {balanceLogs.map((entry) => (
+            <View key={entry.id} style={ui.row}>
+              <View style={ui.rowCopy}>
+                <Text style={ui.label}>{entry.member}</Text>
+                <Text style={ui.meta}>{entry.app}</Text>
+              </View>
+              <Text style={ui.meta}>{formatDuration(entry.seconds)}</Text>
             </View>
-            <Text style={ui.meta}>{formatDuration(entry.seconds)}</Text>
-          </View>
-        ))}
-      </Section>
+          ))}
+        </Section>
+      )}
     </>
   );
 }
