@@ -1,16 +1,18 @@
 :root {
-  --background: #f6f7f4;
-  --surface: #e9ede7;
-  --primary: #35684a;
+  --background: #f7f6f0;
+  --surface: #e6ede3;
+  --primary: #34765a;
   --on-primary: #ffffff;
   --summary: #dceee0;
   --on-summary: #1d3828;
   --summary-muted: #3e5b48;
   --track: #b6cebd;
-  --text: #1c201d;
+  --text: #20352b;
   --muted: #545d55;
   --divider: #d5dad4;
-  --active: #d4e6d8;
+  --active: #e4f1e7;
+  --tab-active: #e9b872;
+  --on-tab-active: #20352b;
   --input-border: #777f79;
   --error: #a22620;
   --clear: transparent;

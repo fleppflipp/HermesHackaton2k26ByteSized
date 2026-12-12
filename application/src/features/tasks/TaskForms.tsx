@@ -75,6 +75,7 @@ export function Choice({ label, selected, onPress }: { label: string; selected: 
   return (
     <Pressable
       accessibilityRole="radio"
+      accessibilityLabel={label}
       accessibilityState={{ checked: selected }}
       onPress={onPress}
       style={({ pressed }) => [ui.choice, selected && ui.chosen, pressed && ui.pressed]}
