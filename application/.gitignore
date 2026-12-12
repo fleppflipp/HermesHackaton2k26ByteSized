@@ -45,3 +45,5 @@ yarn-error.*
 modules/*/android/.gradle/
 modules/*/android/build/
 modules/*/android/.cxx/
+
+.env

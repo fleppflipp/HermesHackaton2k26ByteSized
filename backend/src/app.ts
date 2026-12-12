@@ -3,25 +3,38 @@ import type { Logger } from "pino";
 import { createHttpLogger } from "./config/httpLogger.config.js";
 import { AppError } from "./errors/AppError.js";
 import { errorMiddleware } from "./middlewares/error.middleware.js";
+import { requireAuth } from "./middlewares/auth.middleware.js";
+import { createAuthRouter } from "./routes/auth.routes.js";
 import { createGroupsRouter } from "./routes/groups.routes.js";
 import { healthRouter } from "./routes/health.routes.js";
 import { usersRouter } from "./routes/users.routes.js";
 import type { ProofReviewer } from "./types/social.js";
+import type { GoogleVerifier } from "./types/auth.js";
 
 export function createApp(
   logger: Logger,
-  { enableSocial = true, reviewer }: { enableSocial?: boolean; reviewer?: ProofReviewer } = {},
+  {
+    reviewer,
+    verifyGoogle,
+    trustProxyIp,
+  }: { reviewer?: ProofReviewer; verifyGoogle: GoogleVerifier; trustProxyIp?: string },
 ) {
   const app = express();
 
   app.disable("x-powered-by");
   app.use(createHttpLogger(logger));
+  if (trustProxyIp) {
+    app.set("trust proxy", trustProxyIp);
+    app.use((req, _res, next) => {
+      if (!req.secure) return next(new AppError(403, "HTTPS required", "HTTPS_REQUIRED"));
+      next();
+    });
+  }
   app.use(express.json());
   app.use("/api/health", healthRouter);
-  if (enableSocial) {
-    app.use("/api/users", usersRouter);
-    app.use("/api/groups", createGroupsRouter(reviewer));
-  }
+  app.use("/api/auth", createAuthRouter(verifyGoogle));
+  app.use("/api/users", requireAuth, usersRouter);
+  app.use("/api/groups", requireAuth, createGroupsRouter(reviewer));
   app.use((_req, _res, next) => {
     next(new AppError(404, "Route not found", "NOT_FOUND"));
   });

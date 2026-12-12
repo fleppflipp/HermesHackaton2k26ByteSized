@@ -1,10 +1,10 @@
 import type { Request, Response } from "express";
 import { parseAvatar } from "../services/avatar.service.js";
 import type { Avatar } from "../types/social.js";
-import { parseActorId } from "../validators/social.validators.js";
+import type { AuthContext } from "../types/auth.js";
 
 export function actorId(req: Request) {
-  return parseActorId(req.get("x-user-id"));
+  return (req.res!.locals.auth as AuthContext).identity.userId;
 }
 
 export function readAvatar(req: Request) {

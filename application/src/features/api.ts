@@ -1,20 +1,19 @@
-declare const process: {
-  env: {
-    EXPO_PUBLIC_API_URL?: string;
-    EXPO_PUBLIC_DEV_USER_ID?: string;
-  };
-};
+import type { Session } from "@/auth";
 
-const apiUrl = process.env.EXPO_PUBLIC_API_URL?.trim().replace(/\/+$/, "");
-export const userId = process.env.EXPO_PUBLIC_DEV_USER_ID?.trim();
+const apiUrl = (process.env.EXPO_PUBLIC_API_URL as string | undefined)?.trim().replace(/\/+$/, "");
+let token: string | undefined;
+export let userId: string | undefined;
 
-export const isApiConfigured = __DEV__ && Boolean(apiUrl && userId);
+export function setApiSession(session: Session | null) {
+  token = session?.token;
+  userId = session?.user.id;
+}
 
 export type Group = { id: string; name: string };
 
 export function source(path: string) {
-  if (!isApiConfigured || !apiUrl || !userId) throw new Error("Missing development API configuration");
-  return { uri: apiUrl + "/api" + path, headers: { "X-User-Id": userId } };
+  if (!apiUrl || !token) throw new Error("Missing API session");
+  return { uri: apiUrl + "/api" + path, headers: { Authorization: `Bearer ${token}` } };
 }
 
 export async function request<T>(path: string, options: RequestInit = {}) {

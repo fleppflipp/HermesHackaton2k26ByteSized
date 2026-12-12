@@ -25,6 +25,39 @@ Every group configures its settings and rules however it wants.
 
 **Solo mode:** used alone, you can still set your own account-level rules. The AI reviews whether a task was completed and approves or rejects it. In this case rules are set at the account level, not on a group.
 
+## Run the Android app locally
+
+Use JDK 17 ([Expo setup guide](https://docs.expo.dev/get-started/set-up-your-environment/))
+or JDK 21 for local Android builds. JDK 25
+causes the native CMake configuration to fail with
+`WARNING: A restricted method in java.lang.System has been called`.
+
+Set `JAVA_HOME` to your JDK directory and `ANDROID_HOME` to your Android SDK
+directory in `application/.env.local`. Expo loads these project-local settings
+when running the app. For example, on Windows (replace the paths with yours):
+
+```dotenv
+JAVA_HOME="C:/path/to/jdk-21"
+GRADLE_OPTS='-Dorg.gradle.java.home="C:/path/to/jdk-21"'
+ANDROID_HOME="C:/Users/your-name/AppData/Local/Android/Sdk"
+```
+
+With an Android emulator running or a USB-debugging device connected:
+
+```sh
+cd application
+npm ci
+npm run android
+```
+
+`GRADLE_OPTS` pins the Gradle JVM even if the shell already defines `JAVA_HOME`
+for another Java version. Existing shell variables take precedence over Expo's
+`.env.local` values; update the shell too if it already defines `GRADLE_OPTS`.
+
+Keep `.env.local` out of Git. For Android Studio builds or direct Gradle commands,
+also set these environment variables in the launching shell; those tools do not
+load Expo's `.env.local` file.
+
 ## Run the backend locally
 
 Use Node.js 24 and a running MongoDB instance. From the repository root, install the backend dependencies and copy the example environment file.
@@ -36,13 +69,13 @@ cp .env.example .env
 npm run dev
 ```
 
-On PowerShell, use `Copy-Item .env.example .env` to copy the file. Set `MONGO_URI` in `.env` if MongoDB uses a different address. The server starts listening after it connects to MongoDB.
+On PowerShell, use `Copy-Item .env.example .env` to copy the file. Set `MONGO_URI` in `.env` if MongoDB uses a different address. Set `GOOGLE_WEB_CLIENT_ID` to the same web client ID as `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` in the app. In production, set `TRUST_PROXY_IP` to the HTTPS reverse proxy address. The server starts listening after it connects to MongoDB.
 
 `GET http://localhost:8080/api/health` returns `{"status":"ok"}` while the server is running. Run `npm run check` in `backend/` to lint, type-check, and build. Run `npm start` to start the compiled server. Set `NODE_ENV=production` when running with an `npm ci --omit=dev` installation.
 
 ### Social MVP API
 
-The social routes are available in development and test mode. Create a local profile with `POST /api/users` and `{"displayName":"Alex"}`, then use its returned `id` in the `X-User-Id` header for group and profile changes. This header selects a local test profile. Group reads and activity require membership, and group settings, task definitions, and invites require ownership.
+Send `Authorization: Bearer <sessionToken>` on social routes after Google sign-in. Group reads and activity require membership, and group settings, task definitions, and invites require ownership.
 
 | Method and path | Behavior |
 | --- | --- |
@@ -65,7 +98,7 @@ Task cadence defaults to `once`. Daily tasks use UTC calendar days. Proof is req
 
 ### Mobile tasks and reviews
 
-For a development build, set `EXPO_PUBLIC_API_URL=http://10.0.2.2:8080` (Android emulator) and `EXPO_PUBLIC_DEV_USER_ID=<profile id>` in `application/.env.local`. Run `npm ci` and rebuild with `npx expo run:android` from `application/` for the file picker and video player. Use the same profile as group statistics. Keep Azure credentials exclusively in the backend.
+For a development build, set `EXPO_PUBLIC_API_URL=http://10.0.2.2:8080` (Android emulator) and `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID=<Google web client ID>` in `application/.env.local`. Run `npm ci` and rebuild with `npx expo run:android` from `application/` for the file picker and video player. Keep Azure credentials exclusively in the backend.
 
 Open **Tasks** from Today or the tab bar. Add a solo task or select a group. Owners can configure a reward, optional step target and required approvals. Submit a file or enter a self-reported step count. Group members can inspect submitted proof before approving. Pull to refresh or retry a pending AI review. A rejected attempt needs fresh proof.
 

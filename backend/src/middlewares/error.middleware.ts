@@ -40,6 +40,6 @@ export const errorMiddleware: ErrorRequestHandler = (error: unknown, req, res, n
     return;
   }
 
-  req.log.error({ err: error }, "Unexpected request error");
+  req.log.error("Unexpected request error");
   res.status(500).json({ error: "Internal server error", code: "INTERNAL_ERROR" });
 };
