@@ -8,22 +8,13 @@ import { router, Tabs, useRootNavigationState } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { SymbolView, type SymbolViewProps } from "expo-symbols";
 import { useEffect, useRef, useState } from "react";
-import {
-  ActivityIndicator,
-  AppState,
-  Image,
-  Platform,
-  Pressable,
-  Text,
-  View,
-  type ImageSourcePropType,
-} from "react-native";
+import { AppState, Image, Platform, Pressable, Text, View, type ImageSourcePropType } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { restoreSession, signIn, signOut, type Session } from "@/auth";
 import modules from "@/components/navigation.module.css";
 import { SearchBadge } from "@/components/SearchBadge";
-import { Action, useUiStyles } from "@/components/ui";
+import { Action, Loading, useUiStyles } from "@/components/ui";
 import { setApiSession } from "@/features/api";
 import { registerPush, testNotificationType } from "@/features/notifications/notifications";
 import { SignInScreen } from "@/screens/SignInScreen";
@@ -119,7 +110,7 @@ function NotificationNavigation() {
 
 export default function RootLayout() {
   const ui = useUiStyles();
-  const [fontsLoaded, fontError] = useFonts({
+  useFonts({
     Rubik: require("../../assets/Rubik.ttf") as number,
     Inter: require("../../assets/Inter.ttf") as number,
   });
@@ -204,8 +195,15 @@ export default function RootLayout() {
     }
   }
 
-  if (!fontsLoaded && !fontError) return null;
-  if (restoring) return <ActivityIndicator style={[styles.scene, ui.scroll]} />;
+  if (restoring) {
+    return (
+      <SafeAreaView style={[styles.scene, ui.scroll]}>
+        <View style={ui.content}>
+          <Loading label="Checking your session…" />
+        </View>
+      </SafeAreaView>
+    );
+  }
   if (!session) {
     return (
       <SafeAreaView style={[styles.scene, ui.scroll]}>

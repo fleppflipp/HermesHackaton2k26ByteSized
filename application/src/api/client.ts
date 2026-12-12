@@ -12,7 +12,7 @@ export class ApiError extends Error {
 
 export async function apiRequest<T>(
   path: string,
-  options: { method?: string; body?: unknown; token?: string } = {},
+  options: { method?: string; body?: unknown; token?: string; signal?: AbortSignal } = {},
 ): Promise<T> {
   if (!baseUrl) throw new Error("Missing EXPO_PUBLIC_API_URL configuration.");
   const headers: Record<string, string> = {};
@@ -22,6 +22,7 @@ export async function apiRequest<T>(
     method: options.method ?? "GET",
     headers,
     body: options.body === undefined ? undefined : JSON.stringify(options.body),
+    signal: options.signal,
   });
   if (!response.ok) {
     const error = (await response.json().catch(() => null)) as { error?: string; code?: string } | null;
