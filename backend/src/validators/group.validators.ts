@@ -63,3 +63,10 @@ export const groupRuleSchema = z.discriminatedUnion("type", [
     }),
   }),
 ]);
+
+export const balancePolicySchema = z.strictObject({
+  enabled: z.boolean(),
+  appIds,
+  effect: ruleEffect,
+  startingBalanceMinutes: z.int().min(0).max(10_080).default(0),
+});

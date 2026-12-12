@@ -27,6 +27,11 @@ export interface AppPolicy {
   effect: RuleEffect;
 }
 
+export interface BalancePolicy extends AppPolicy {
+  enabled: boolean;
+  startingBalanceMinutes: number;
+}
+
 export interface GroupTask {
   _id: Types.ObjectId;
   title: string;
@@ -69,6 +74,7 @@ export interface Group {
   invite?: { tokenHash: string; expiresAt: Date };
   tasks: GroupTask[];
   rules: GroupRule[];
+  balancePolicy?: BalancePolicy;
   policyUpdatedAt?: Date;
   createdAt: Date;
 }
@@ -105,6 +111,28 @@ export interface AppUsageEvent {
   policyEvaluated: boolean;
   locationLogRuleIds: Types.ObjectId[];
   pendingTaskLogIds: Types.ObjectId[];
+  balancePolicyLogged?: boolean;
+}
+
+export type BalanceTransactionType = "initial_grant" | "task_reward" | "app_usage";
+
+export interface ScreenTimeBalance {
+  groupId: Types.ObjectId;
+  userId: Types.ObjectId;
+  balanceSeconds: number;
+  earnedSeconds: number;
+  spentSeconds: number;
+  updatedAt: Date;
+}
+
+export interface ScreenTimeTransaction {
+  groupId: Types.ObjectId;
+  userId: Types.ObjectId;
+  type: BalanceTransactionType;
+  sourceId: string;
+  deltaSeconds: number;
+  appId?: string;
+  createdAt: Date;
 }
 
 export interface ProofVerdict {

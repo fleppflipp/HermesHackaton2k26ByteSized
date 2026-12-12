@@ -3,6 +3,8 @@ import {
   approveProof,
   createActivityController,
   logUsage,
+  viewBalance,
+  viewBalanceTransactions,
   viewStats,
   viewSubmissions,
 } from "../controllers/activity.controller.js";
@@ -11,6 +13,7 @@ import {
   addInvite,
   addRule,
   addTask,
+  editBalancePolicy,
   editGroup,
   editRule,
   editTask,
@@ -54,6 +57,9 @@ export function createGroupsRouter(reviewer?: ProofReviewer) {
   router.post("/:groupId/rules/evaluate", activity.evaluateRules);
   router.post("/:groupId/usage", logUsage);
   router.get("/:groupId/stats", viewStats);
+  router.put("/:groupId/balance-policy", editBalancePolicy);
+  router.get("/:groupId/balance", viewBalance);
+  router.get("/:groupId/balance/transactions", viewBalanceTransactions);
 
   return router;
 }

@@ -4,7 +4,7 @@ import { INVITE_LIFETIME_MS, MAX_GROUP_MEMBERS, MAX_GROUP_RULES, MAX_GROUP_TASKS
 import { AppError } from "../errors/AppError.js";
 import { GroupModel } from "../models/group.model.js";
 import { UserModel } from "../models/user.model.js";
-import type { Avatar, Group, GroupMember, GroupRule, GroupTask } from "../types/social.js";
+import type { Avatar, BalancePolicy, Group, GroupMember, GroupRule, GroupTask } from "../types/social.js";
 import { requireUser, userProfile } from "./user.service.js";
 
 type StoredGroup = Group & { _id: Types.ObjectId };
@@ -84,6 +84,7 @@ export async function getGroup(groupId: Types.ObjectId, userId: Types.ObjectId) 
       profile: profiles.get(entry.userId.toString()),
     })),
     tasks: group.tasks,
+    balancePolicy: group.balancePolicy ?? null,
     rules: group.rules.filter(
       (rule) =>
         member.role === "owner" ||
@@ -227,4 +228,13 @@ export async function updateRule(
   );
   if (!result.matchedCount) throw new AppError(404, "Group rule not found", "RULE_NOT_FOUND");
   return rule;
+}
+
+export async function updateBalancePolicy(groupId: Types.ObjectId, userId: Types.ObjectId, policy: BalancePolicy) {
+  await requireOwner(groupId, userId);
+  await GroupModel.updateOne(
+    { _id: groupId },
+    { $set: { balancePolicy: policy }, $currentDate: { policyUpdatedAt: true } },
+  );
+  return policy;
 }

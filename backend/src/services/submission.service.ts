@@ -1,8 +1,10 @@
 import { mongo } from "mongoose";
 import type { Types } from "mongoose";
 import { AppError } from "../errors/AppError.js";
+import { GroupModel } from "../models/group.model.js";
 import { TaskSubmissionModel } from "../models/taskSubmission.model.js";
 import type { GroupTask, ProofReviewer, ProofVerdict, TaskProof, TaskSubmission } from "../types/social.js";
+import { creditTaskReward } from "./balance.service.js";
 import { findTask, requireMembership } from "./group.service.js";
 import { claimProofFile, loadReviewMedia } from "./proofFile.service.js";
 
@@ -74,6 +76,15 @@ export function createSubmissionService(reviewer?: ProofReviewer) {
       { $set: { aiStatus, aiReason, aiConfidence, status, ...(approved && { completedAt: new Date() }) } },
       { returnDocument: "after" },
     ).lean();
+    if (updated?.status === "approved") {
+      const group = await GroupModel.findById(submission.groupId).select("balancePolicy").lean();
+      await creditTaskReward(
+        { _id: submission.groupId, balancePolicy: group?.balancePolicy },
+        submission.userId,
+        submission._id,
+        updated.taskSnapshot.rewardMinutes,
+      );
+    }
     return updated ?? requireSubmission(submission.groupId, submission._id);
   }
 
@@ -172,5 +183,14 @@ export async function approveSubmission(
     ],
     { returnDocument: "after", updatePipeline: true },
   ).lean();
+  if (updated?.status === "approved") {
+    const group = await GroupModel.findById(groupId).select("balancePolicy").lean();
+    await creditTaskReward(
+      { _id: groupId, balancePolicy: group?.balancePolicy },
+      submission.userId,
+      submission._id,
+      updated.taskSnapshot.rewardMinutes,
+    );
+  }
   return updated ?? requireSubmission(groupId, submissionId);
 }

@@ -11,6 +11,7 @@ const appUsageEventSchema = new Schema<AppUsageEvent>({
   policyEvaluated: { type: Boolean, required: true },
   locationLogRuleIds: { type: [Schema.Types.ObjectId], required: true },
   pendingTaskLogIds: { type: [Schema.Types.ObjectId], required: true },
+  balancePolicyLogged: { type: Boolean, default: false },
 });
 
 appUsageEventSchema.index({ groupId: 1, userId: 1, eventId: 1 }, { unique: true });

@@ -12,11 +12,13 @@ import {
   listGroups,
   revokeInvite,
   setGroupAvatar,
+  updateBalancePolicy,
   updateGroup,
   updateRule,
   updateTask,
 } from "../services/group.service.js";
 import {
+  balancePolicySchema,
   createGroupSchema,
   groupRuleSchema,
   groupTaskSchema,
@@ -99,4 +101,13 @@ export async function editRule(req: Request, res: Response) {
     groupRuleSchema.parse(req.body),
   );
   res.json(rule);
+}
+
+export async function editBalancePolicy(req: Request, res: Response) {
+  const policy = await updateBalancePolicy(
+    objectId.parse(req.params.groupId),
+    actorId(req),
+    balancePolicySchema.parse(req.body),
+  );
+  res.json(policy);
 }
