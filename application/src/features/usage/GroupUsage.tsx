@@ -6,10 +6,9 @@ import { useScreenData } from "@/hooks/useScreenData";
 
 import { getGroups, type Group } from "../api";
 import { getTodayGroupUsage } from "./groupUsageApi";
-import { formatDuration, MemberUsage, UsageSummary } from "./usageView";
+import { Leaderboard, MemberDetails, UsageSummary } from "./usageView";
 
 function GroupDetails({ group }: { group: Group }) {
-  const ui = useUiStyles();
   const load = useCallback((signal: AbortSignal) => getTodayGroupUsage(group.id, signal), [group]);
   const { state, refresh } = useScreenData(load);
 
@@ -19,43 +18,42 @@ function GroupDetails({ group }: { group: Group }) {
   if (state.status === "error") {
     return <LoadError message="Could not load group statistics." retry={refresh} />;
   }
-  const { total, members, locationLogs, balanceLogs } = state.data;
+  const { total, members } = state.data;
+  const hasBalance = members.some(({ balanceSeconds }) => balanceSeconds !== undefined);
   return (
     <>
       <UsageSummary title={`${group.name} · Today`} seconds={total} caption="Logged app usage" />
-      <Section title="Usage by member">
-        {members.map(({ id, ...member }) => (
-          <MemberUsage key={id} {...member} />
-        ))}
-      </Section>
-      {locationLogs.length > 0 && (
-        <Section title="Usage by location">
-          {locationLogs.map((entry) => (
-            <View key={entry.id} style={ui.row}>
-              <View style={ui.rowCopy}>
-                <Text style={ui.label}>{entry.title}</Text>
-                <Text style={ui.meta}>
-                  {entry.member} · {entry.app}
-                </Text>
-              </View>
-              <Text style={ui.meta}>{formatDuration(entry.seconds)}</Text>
-            </View>
-          ))}
-        </Section>
-      )}
-      {balanceLogs.length > 0 && (
-        <Section title="Usage beyond the balance">
-          {balanceLogs.map((entry) => (
-            <View key={entry.id} style={ui.row}>
-              <View style={ui.rowCopy}>
-                <Text style={ui.label}>{entry.member}</Text>
-                <Text style={ui.meta}>{entry.app}</Text>
-              </View>
-              <Text style={ui.meta}>{formatDuration(entry.seconds)}</Text>
-            </View>
-          ))}
-        </Section>
-      )}
+      <Leaderboard
+        caption={hasBalance ? "Ranked by current screen time balance" : "Ranked by screen time used today"}
+        members={members.map(
+          ({ id, name, total: usedSeconds, balanceSeconds, locationLogs, balanceLogs, ...stats }) => ({
+            id,
+            name,
+            seconds: balanceSeconds ?? usedSeconds,
+            details: (
+              <MemberDetails
+                {...stats}
+                total={usedSeconds}
+                balanceSeconds={balanceSeconds}
+                logs={[
+                  ...locationLogs.map(({ id: logId, title, app, seconds }) => ({
+                    id: `location/${logId}`,
+                    label: title,
+                    detail: `${app} · at a location rule`,
+                    seconds,
+                  })),
+                  ...balanceLogs.map(({ id: logId, app, seconds }) => ({
+                    id: `balance/${logId}`,
+                    label: app,
+                    detail: "Used beyond the balance",
+                    seconds,
+                  })),
+                ]}
+              />
+            ),
+          }),
+        )}
+      />
     </>
   );
 }

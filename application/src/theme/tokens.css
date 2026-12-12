@@ -17,6 +17,11 @@
   --error: #943b31;
   --hero: #f9e6d3;
   --hero-border: #e7cdb5;
+  --gold: #9a6a00;
+  --gold-surface: #fde9a0;
+  --gold-border: #e9c556;
+  --shame-surface: #f9cfc8;
+  --shame-border: #e3a094;
   --clear: transparent;
 
   --space-0: 0px;
@@ -61,6 +66,7 @@
   --mark-size: 30px;
   --map-height: 320px;
   --mascot-size: 108px;
+  --icon-small: 18px;
   --progress-small: 3px;
   --pressed-opacity: 0.78;
 }
@@ -84,4 +90,9 @@
   --error: #ffb4a9;
   --hero: #3b2c25;
   --hero-border: #644a3c;
+  --gold: #f2c55c;
+  --gold-surface: #4f4113;
+  --gold-border: #7d6620;
+  --shame-surface: #5b2721;
+  --shame-border: #8c4036;
 }
