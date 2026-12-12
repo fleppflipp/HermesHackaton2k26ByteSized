@@ -8,6 +8,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { restoreSession, signIn, signOut, type Session } from "@/auth";
 import modules from "@/components/navigation.module.css";
+import { SearchBadge } from "@/components/SearchBadge";
 import { Action, useUiStyles } from "@/components/ui";
 import { setApiSession } from "@/features/api";
 import { SignInScreen } from "@/screens/SignInScreen";
@@ -204,6 +205,12 @@ export default function RootLayout() {
       <Tabs
         backBehavior="initialRoute"
         initialRouteName="index"
+        screenLayout={({ children }) => (
+          <View style={ui.scroll}>
+            {children}
+            <SearchBadge />
+          </View>
+        )}
         screenOptions={{
           sceneStyle: styles.scene,
           tabBarStyle: styles.tabBar,

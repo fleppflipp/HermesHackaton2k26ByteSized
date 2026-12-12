@@ -66,6 +66,9 @@
   --mark-size: 30px;
   --map-height: 320px;
   --mascot-size: 108px;
+  --search-avatar-size: 52px;
+  --search-clearance: 96px;
+  --shadow-raised: 0 4px 12px rgba(0, 0, 0, 0.14);
   --tree-size: 132px;
   --progress-medium: 8px;
   --icon-small: 18px;
