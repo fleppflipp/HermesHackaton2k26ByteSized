@@ -60,7 +60,9 @@ class AppUsageModule : Module() {
       }.timeInMillis
       val launcher = defaultLauncherPackage()
 
-      foregroundTimeByPackage(start, end)
+      foregroundSessions(start, end)
+        .groupBy({ it.packageName }, { it.endMs - it.startMs })
+        .mapValues { (_, durations) -> durations.sum() }
         .filter { (packageName, totalTimeMs) -> totalTimeMs > 0 && packageName != launcher }
         .map { (packageName, totalTimeMs) ->
           mapOf(
@@ -71,15 +73,41 @@ class AppUsageModule : Module() {
         }
         .sortedByDescending { it["totalTimeMs"] as Double }
     }
+
+    // Foreground time in [sinceMs, now] as sessions, for uploading usage to the backend.
+    // Events are read from earlier so an app opened before `sinceMs` and still open is not missed;
+    // sessions are then clipped to the window.
+    AsyncFunction("getUsageSessions") { sinceMs: Double ->
+      val since = sinceMs.toLong()
+      val now = System.currentTimeMillis()
+      val excluded = setOf(defaultLauncherPackage(), context.packageName)
+      foregroundSessions(since - SESSION_LOOKBACK_MS, now)
+        .filter { it.packageName !in excluded && it.endMs > since }
+        .map { it.copy(startMs = maxOf(it.startMs, since)) }
+        .filter { it.endMs - it.startMs >= 1000 }
+        .map {
+          mapOf(
+            "packageName" to it.packageName,
+            "startMs" to it.startMs.toDouble(),
+            "endMs" to it.endMs.toDouble()
+          )
+        }
+    }
   }
 
-  // Sums foreground time per app from activity and screen events, like Digital Wellbeing.
+  private companion object {
+    const val SESSION_LOOKBACK_MS = 6 * 60 * 60 * 1000L
+  }
+
+  private data class Session(val packageName: String, val startMs: Long, val endMs: Long)
+
+  // Rebuilds foreground sessions from activity and screen events, like Digital Wellbeing.
   // Daily UsageStats buckets are not aligned to local midnight, so they over-count "today".
-  private fun foregroundTimeByPackage(start: Long, end: Long): Map<String, Long> {
+  private fun foregroundSessions(start: Long, end: Long): List<Session> {
     val usageStats = context.getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
     val events = usageStats.queryEvents(start, end)
     val event = UsageEvents.Event()
-    val totals = mutableMapOf<String, Long>()
+    val sessions = mutableListOf<Session>()
     // Only one app is counted at a time. Resume and pause events do not always pair up (an activity
     // can report two resumes and one pause), so a new resume ends the previous app's session.
     var foregroundPackage: String? = null
@@ -90,7 +118,7 @@ class AppUsageModule : Module() {
 
     fun closeForeground(time: Long) {
       val packageName = foregroundPackage ?: return
-      totals[packageName] = (totals[packageName] ?: 0L) + (time - foregroundSince)
+      sessions.add(Session(packageName, foregroundSince, time))
       foregroundPackage = null
       foregroundClass = null
     }
@@ -112,8 +140,8 @@ class AppUsageModule : Module() {
         }
         UsageEvents.Event.ACTIVITY_PAUSED -> {
           if (!sawActivityEvent) {
-            // The first activity event today is a pause, so this app was already open at midnight.
-            totals[packageName] = event.timeStamp - start
+            // The first activity event in the window is a pause, so this app was already open at `start`.
+            sessions.add(Session(packageName, start, event.timeStamp))
           } else if (packageName == foregroundPackage && event.className == foregroundClass) {
             closeForeground(event.timeStamp)
           }
@@ -135,7 +163,7 @@ class AppUsageModule : Module() {
       }
     }
     closeForeground(end)
-    return totals
+    return sessions
   }
 
   private fun defaultLauncherPackage(): String? =
