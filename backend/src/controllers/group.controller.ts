@@ -1,5 +1,5 @@
 import type { Request, Response } from "express";
-import { actorId, readAvatar, sendAvatar } from "../http/social.http.js";
+import { actorId, readAvatar, requestOrigin, sendAvatar } from "../http/social.http.js";
 import {
   createGroup,
   createInvite,
@@ -49,7 +49,7 @@ export async function editGroup(req: Request, res: Response) {
 }
 
 export async function addInvite(req: Request, res: Response) {
-  res.status(201).json(await createInvite(objectId.parse(req.params.groupId), actorId(req)));
+  res.status(201).json(await createInvite(objectId.parse(req.params.groupId), actorId(req), requestOrigin(req)));
 }
 
 export async function removeInvite(req: Request, res: Response) {

@@ -241,6 +241,7 @@ describe("helper assistant", () => {
       ],
     );
     assert.match(results[2].invite.token, /^[A-Za-z0-9_-]{43}$/);
+    assert.equal(results[2].invite.url, `${api.baseUrl}/invite#${results[2].invite.token}`);
 
     const group = await GroupModel.findById(results[0].group.id).select("+invite").lean();
     assert.equal(group.name, "My fRIENDS");

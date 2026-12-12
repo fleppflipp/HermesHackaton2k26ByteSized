@@ -61,13 +61,21 @@ export function GroupProfileForm({
   );
 }
 
-export function JoinGroupForm({ onJoined, onCancel }: { onJoined: (group: Group) => void; onCancel: () => void }) {
+export function JoinGroupForm({
+  initialInvite,
+  onJoined,
+  onCancel,
+}: {
+  initialInvite?: string;
+  onJoined: (group: Group) => void;
+  onCancel: () => void;
+}) {
   const ui = useUiStyles();
-  const [token, setToken] = useState("");
+  const [invite, setInvite] = useState(initialInvite ?? "");
   const { busy, error, run } = useAsyncAction();
 
   async function submit() {
-    const joined = await joinGroup(token);
+    const joined = await joinGroup(invite);
     onJoined(joined);
   }
 
@@ -76,15 +84,20 @@ export function JoinGroupForm({ onJoined, onCancel }: { onJoined: (group: Group)
       <Text accessibilityRole="header" style={ui.title}>
         Join a group
       </Text>
-      <TextField
-        label="Invite token"
-        placeholder="Paste the 43-character invite token"
-        value={token}
-        onChangeText={setToken}
-        autoCapitalize="none"
-        autoCorrect={false}
-        maxLength={64}
-      />
+      {initialInvite ? (
+        <Text style={ui.meta}>You opened an invite link. Join the group to start earning screen time together.</Text>
+      ) : (
+        <TextField
+          label="Invite link"
+          placeholder="Paste the invite link"
+          value={invite}
+          onChangeText={setInvite}
+          autoCapitalize="none"
+          autoCorrect={false}
+          keyboardType="url"
+          maxLength={512}
+        />
+      )}
       <ActionFeedback busy={busy} error={error} />
       {!busy && (
         <View style={ui.choices}>
@@ -114,11 +127,9 @@ export function InvitePanel({ groupId, groupName }: { groupId: string; groupName
     setRevoked(true);
   }
 
-  async function shareToken() {
+  async function shareLink() {
     if (!invite) return;
-    await Share.share({
-      message: `Join my Jelen group "${groupName}" with this invite token:\n${invite.token}`,
-    });
+    await Share.share({ message: `Join my Prezent group "${groupName}":\n${invite.url}` });
   }
 
   return (
@@ -127,30 +138,31 @@ export function InvitePanel({ groupId, groupName }: { groupId: string; groupName
         Invites
       </Text>
       <Text style={ui.meta}>
-        Generate a reusable token valid for 24 hours. Creating a new token replaces the previous one.
+        Share a link that opens Prezent and lets friends join. It works for 24 hours, and creating a new link turns off
+        the previous one.
       </Text>
       {invite && (
         <>
           <View style={ui.tokenBox}>
             <Text selectable style={ui.body}>
-              {invite.token}
+              {invite.url}
             </Text>
           </View>
           <Text style={ui.meta}>Expires {new Date(invite.expiresAt).toLocaleString()}</Text>
         </>
       )}
-      {revoked && !invite && <Text style={ui.meta}>Active invite token revoked.</Text>}
+      {revoked && !invite && <Text style={ui.meta}>The invite link no longer works.</Text>}
       <ActionFeedback busy={busy} error={error} />
       {!busy && (
         <View style={ui.choices}>
           <Action
-            label={invite ? "Replace token" : "Create invite"}
+            label={invite ? "New link" : "Create invite link"}
             onPress={() => void run("Generating invite…", generate)}
           />
           {invite && (
-            <Action label="Share" variant="secondary" onPress={() => void run("Sharing invite…", shareToken)} />
+            <Action label="Share link" variant="secondary" onPress={() => void run("Sharing invite…", shareLink)} />
           )}
-          <Action label="Revoke invite" variant="danger" onPress={() => void run("Revoking invite…", revoke)} />
+          <Action label="Turn off link" variant="danger" onPress={() => void run("Turning off invite…", revoke)} />
         </View>
       )}
     </Panel>

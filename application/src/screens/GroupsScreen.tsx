@@ -9,11 +9,11 @@ import { useScreenData } from "@/hooks/useScreenData";
 
 type ActiveForm = "create" | "join" | null;
 
-export function GroupsScreen() {
+export function GroupsScreen({ invite }: { invite?: string }) {
   const ui = useUiStyles();
   const { state, refresh, refreshing } = useScreenData(getGroups);
   const [selectedId, setSelectedId] = useState<string>();
-  const [activeForm, setActiveForm] = useState<ActiveForm>(null);
+  const [activeForm, setActiveForm] = useState<ActiveForm>(invite ? "join" : null);
 
   const groups = state.status === "ready" ? state.data : [];
   const selectedGroup = groups.find((group) => group.id === selectedId) ?? groups[0];
@@ -30,7 +30,7 @@ export function GroupsScreen() {
         <Text accessibilityRole="header" style={ui.title}>
           Your groups
         </Text>
-        <Text style={ui.meta}>Create a group with friends or join an existing one using an invite token.</Text>
+        <Text style={ui.meta}>Create a group with friends or join an existing one using an invite link.</Text>
         <View style={ui.choices}>
           <Action
             label="Create group"
@@ -38,7 +38,7 @@ export function GroupsScreen() {
             onPress={() => setActiveForm(activeForm === "create" ? null : "create")}
           />
           <Action
-            label="Join with token"
+            label="Join with link"
             variant={activeForm === "join" ? "primary" : "secondary"}
             onPress={() => setActiveForm(activeForm === "join" ? null : "join")}
           />
@@ -48,12 +48,14 @@ export function GroupsScreen() {
       {activeForm === "create" && (
         <GroupProfileForm onSaved={handleGroupAcquired} onCancel={() => setActiveForm(null)} />
       )}
-      {activeForm === "join" && <JoinGroupForm onJoined={handleGroupAcquired} onCancel={() => setActiveForm(null)} />}
+      {activeForm === "join" && (
+        <JoinGroupForm initialInvite={invite} onJoined={handleGroupAcquired} onCancel={() => setActiveForm(null)} />
+      )}
 
       {state.status === "loading" && <Loading label="Loading groups…" />}
       {state.status === "error" && <LoadError message="Could not load groups." retry={refresh} />}
       {state.status === "ready" && groups.length === 0 && activeForm === null && (
-        <Text style={ui.meta}>You have no groups yet. Create one or join with an invite token.</Text>
+        <Text style={ui.meta}>You have no groups yet. Create one or join with an invite link.</Text>
       )}
 
       {groups.length > 0 && (

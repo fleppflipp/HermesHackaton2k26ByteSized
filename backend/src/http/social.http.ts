@@ -7,6 +7,10 @@ export function actorId(req: Request) {
   return (req.res!.locals.auth as AuthContext).identity.userId;
 }
 
+export function requestOrigin(req: Request) {
+  return `${req.protocol}://${req.get("host")}`;
+}
+
 export function readAvatar(req: Request) {
   const mimeType = req.get("content-type")?.split(";", 1)[0].trim().toLowerCase();
   return parseAvatar(req.body, mimeType);

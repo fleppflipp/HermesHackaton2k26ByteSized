@@ -11,7 +11,7 @@ type StepResult =
   | { ok: false; step: number; error: string }
   | { ok: true; type: "create_group"; group: { name: string } }
   | { ok: true; type: "create_task"; task: { title: string } }
-  | { ok: true; type: "create_invite"; invite: { token: string } };
+  | { ok: true; type: "create_invite"; invite: { url: string } };
 
 export function askAssistant(messages: ChatMessage[]) {
   return sendJson<Reply>("/assistant/messages", "POST", {
@@ -27,7 +27,7 @@ export async function confirmAction(id: string) {
       if (!result.ok) return `Step ${result.step} failed: ${result.error}`;
       if (result.type === "create_group") return `Created the group "${result.group.name}".`;
       if (result.type === "create_task") return `Added the task "${result.task.title}".`;
-      return `Invite token, valid for 24 hours:\n${result.invite.token}`;
+      return `Invite link, valid for 24 hours:\n${result.invite.url}`;
     })
     .join("\n\n");
 }

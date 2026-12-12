@@ -83,7 +83,8 @@ Send `Authorization: Bearer <sessionToken>` on social routes after Google sign-i
 | `GET /api/users/:userId/avatar`, `PUT /api/users/me/avatar` | Read or upload a profile image. Group images use `GET` and `PUT /api/groups/:groupId/avatar`. Upload PNG, JPEG, or WebP as a raw request body with the matching content type. The limit is 256 KiB. |
 | `GET /api/groups`, `POST /api/groups` | List your groups or create a group with `name` and an optional `description`. |
 | `GET /api/groups/:groupId`, `PUT /api/groups/:groupId` | Read group details or replace the name and description. |
-| `POST /api/groups/:groupId/invite`, `DELETE /api/groups/:groupId/invite` | Issue a reusable token valid for 24 hours or revoke it. Issuing a token replaces the previous one. |
+| `POST /api/groups/:groupId/invite`, `DELETE /api/groups/:groupId/invite` | Issue a reusable invite valid for 24 hours, returned as `{ token, url, expiresAt }`, or revoke it. Issuing an invite replaces the previous one. |
+| `GET /invite#<token>` | The shareable `url`. This public page opens the app deep link `prezent://groups?invite=<token>`. The token stays in the URL fragment, so the page never sends it to the server. The link host is the origin of the request that created the invite. |
 | `POST /api/groups/join` | Join a group with `{"token":"…"}`. |
 | `POST /api/groups/:groupId/tasks`, `PUT /api/groups/:groupId/tasks/:taskId` | Configure a task with `title`, `description`, `rewardMinutes`, and optional `minSteps` (1 to 100000, the target for step-count proof), `minMemberApprovals`, `cadence`, `enabled`, and `pendingAppPolicy`. |
 | `POST /api/groups/:groupId/proofs?type=…`, `GET /api/groups/:groupId/proofs/:fileId` | Upload a screenshot, video or screen recording as a raw request body, then read it back as a member. |

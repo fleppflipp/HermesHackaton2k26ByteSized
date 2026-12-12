@@ -374,7 +374,7 @@ export async function saveAction(
   return { id: action.id, summary: action.summary, expiresAt: action.expiresAt };
 }
 
-export async function confirmAction(actorId: Types.ObjectId, actionId: Types.ObjectId) {
+export async function confirmAction(actorId: Types.ObjectId, actionId: Types.ObjectId, linkOrigin: string) {
   const action = await AssistantActionModel.findOneAndUpdate(
     { _id: actionId, userId: actorId, status: "pending", expiresAt: { $gt: new Date() } },
     { $set: { status: "confirmed" } },
@@ -396,7 +396,7 @@ export async function confirmAction(actorId: Types.ObjectId, actionId: Types.Obj
       const groupId = step.groupId === NEW_GROUP_REF ? newGroupId : new Types.ObjectId(step.groupId);
       if (!groupId) throw new AppError(409, "The new group was not created", "NEW_GROUP_MISSING");
       if (step.type === "create_invite") {
-        const invite = await createInvite(groupId, actorId);
+        const invite = await createInvite(groupId, actorId, linkOrigin);
         results.push({ step: number, ok: true, type: step.type, groupId, invite });
         continue;
       }

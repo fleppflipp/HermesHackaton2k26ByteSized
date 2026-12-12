@@ -84,6 +84,7 @@ function client(baseUrl) {
 
 describe("social HTTP API", () => {
   let server;
+  let baseUrl;
   let request;
   let videoDir;
   let nextVerdict;
@@ -108,7 +109,8 @@ describe("social HTTP API", () => {
         },
       }),
     );
-    request = client(await listen(server));
+    baseUrl = await listen(server);
+    request = client(baseUrl);
   });
 
   after(async () => {
@@ -152,7 +154,7 @@ describe("social HTTP API", () => {
     });
     const path = `/groups/${group.id}`;
     const invite = await request(`${path}/invite`, { actor: owner.id, method: "POST", status: 201 });
-    return { owner, member, secondMember, outsider, group, path, token: invite.token };
+    return { owner, member, secondMember, outsider, group, path, token: invite.token, url: invite.url };
   }
 
   function join(actor, token, status = 200) {
@@ -179,7 +181,13 @@ describe("social HTTP API", () => {
   });
 
   it("creates, joins and scopes groups, and stores binary user and group avatars", async () => {
-    const { owner, member, outsider, group, path, token } = await createGroup();
+    const { owner, member, outsider, group, path, token, url } = await createGroup();
+    assert.equal(url, `${baseUrl}/invite#${token}`);
+    const landing = await fetch(`${baseUrl}/invite`);
+    assert.equal(landing.status, 200);
+    assert.match(landing.headers.get("content-type"), /^text\/html/);
+    assert.match(landing.headers.get("content-security-policy"), /script-src 'sha256-[A-Za-z0-9+/]+=*'/);
+    assert.match(await landing.text(), /prezent:\/\/groups\?invite=/);
     await request("/health");
     await request("/groups", { status: 401 });
     assert.equal((await request(path, { actor: outsider.id, status: 403 })).code, "GROUP_MEMBERSHIP_REQUIRED");

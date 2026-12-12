@@ -99,13 +99,14 @@ export async function updateGroup(groupId: Types.ObjectId, userId: Types.ObjectI
   await GroupModel.updateOne({ _id: groupId }, { $set: profile });
 }
 
-export async function createInvite(groupId: Types.ObjectId, userId: Types.ObjectId) {
+// The token stays in the fragment so the landing page reads it without sending it to the server.
+export async function createInvite(groupId: Types.ObjectId, userId: Types.ObjectId, linkOrigin: string) {
   const group = await requireOwner(groupId, userId);
   if (group.soloOwnerId) throw new AppError(403, "Solo tasks are private", "SOLO_INVITE_FORBIDDEN");
   const token = randomBytes(32).toString("base64url");
   const expiresAt = new Date(Date.now() + INVITE_LIFETIME_MS);
   await GroupModel.updateOne({ _id: groupId }, { $set: { invite: { tokenHash: inviteHash(token), expiresAt } } });
-  return { token, expiresAt };
+  return { token, url: `${linkOrigin}/invite#${token}`, expiresAt };
 }
 
 export async function revokeInvite(groupId: Types.ObjectId, userId: Types.ObjectId) {

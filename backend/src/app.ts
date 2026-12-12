@@ -8,6 +8,7 @@ import { createAssistantRouter } from "./routes/assistant.routes.js";
 import { createAuthRouter } from "./routes/auth.routes.js";
 import { createGroupsRouter } from "./routes/groups.routes.js";
 import { healthRouter } from "./routes/health.routes.js";
+import { inviteRouter } from "./routes/invite.routes.js";
 import { usersRouter } from "./routes/users.routes.js";
 import { pushRouter } from "./routes/push.routes.js";
 import type { Assistant } from "./types/assistant.js";
@@ -36,6 +37,7 @@ export function createApp(
   }
   app.use(express.json());
   app.use("/api/health", healthRouter);
+  app.use("/invite", inviteRouter);
   app.use("/api/auth", createAuthRouter(verifyGoogle));
   app.use("/api/users", requireAuth, usersRouter);
   app.use("/api/push", requireAuth, pushRouter);

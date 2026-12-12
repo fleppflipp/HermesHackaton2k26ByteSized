@@ -16,6 +16,7 @@ export type GroupDetails = Group & {
 
 export type GroupInvite = {
   token: string;
+  url: string;
   expiresAt: string;
 };
 
@@ -24,7 +25,8 @@ export type GroupProfileInput = {
   description: string;
 };
 
-const INVITE_TOKEN_PATTERN = /^[A-Za-z0-9_-]{43}$/;
+// Matches a bare token, the shared web link (…/invite#token) or the app link (prezent://groups?invite=token).
+const INVITE_TOKEN_PATTERN = /(?:^|[#=])([A-Za-z0-9_-]{43})$/;
 
 export function validateGroupProfile({ name, description }: GroupProfileInput): GroupProfileInput {
   const trimmedName = name.trim();
@@ -35,11 +37,9 @@ export function validateGroupProfile({ name, description }: GroupProfileInput): 
   return { name: trimmedName, description: trimmedDescription };
 }
 
-export function validateInviteToken(rawToken: string): string {
-  const token = rawToken.trim();
-  if (!INVITE_TOKEN_PATTERN.test(token)) {
-    throw new Error("Enter a valid 43-character invite token.");
-  }
+export function readInviteToken(rawInvite: string): string {
+  const token = INVITE_TOKEN_PATTERN.exec(rawInvite.trim())?.[1];
+  if (!token) throw new Error("Paste the full invite link you received.");
   return token;
 }
 
@@ -55,8 +55,8 @@ export function updateGroup(groupId: string, input: GroupProfileInput) {
   return sendJson<void>(`/groups/${encodeURIComponent(groupId)}`, "PUT", validateGroupProfile(input));
 }
 
-export function joinGroup(rawToken: string) {
-  return sendJson<Group>("/groups/join", "POST", { token: validateInviteToken(rawToken) });
+export function joinGroup(rawInvite: string) {
+  return sendJson<Group>("/groups/join", "POST", { token: readInviteToken(rawInvite) });
 }
 
 export function createInvite(groupId: string) {
