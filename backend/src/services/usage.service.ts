@@ -46,8 +46,17 @@ export async function recordAppUsage(groupId: Types.ObjectId, userId: Types.Obje
         .filter((task) => task.pendingAppPolicy.effect === "log" && task.pendingAppPolicy.appIds.includes(appId))
         .map((task) => task._id)
     : [];
+  // Only balance policy edits gate debits; task and rule edits must not void earlier usage.
   const balanceDebitEligible =
-    policyEvaluated && Boolean(group.balancePolicy?.enabled && group.balancePolicy.appIds.includes(appId));
+    (!group.balancePolicyUpdatedAt || startedAt >= group.balancePolicyUpdatedAt) &&
+    Boolean(group.balancePolicy?.enabled && group.balancePolicy.appIds.includes(appId));
+  // Debit before saving the event: the ledger makes the debit idempotent, so a retry after a
+  // failed save debits once, while a saved event always has its debit applied.
+  let balancePolicyLogged = false;
+  if (balanceDebitEligible) {
+    const balance = await debitAppUsage(group, userId, eventId, appId, durationSeconds);
+    balancePolicyLogged = group.balancePolicy?.effect === "log" && (balance?.balanceSeconds ?? 0) <= 0;
+  }
   try {
     const event = await AppUsageEventModel.create({
       ...key,
@@ -57,16 +66,9 @@ export async function recordAppUsage(groupId: Types.ObjectId, userId: Types.Obje
       policyEvaluated,
       locationLogRuleIds,
       pendingTaskLogIds,
+      balancePolicyLogged,
     });
-    let balancePolicyLogged = false;
-    if (balanceDebitEligible) {
-      const balance = await debitAppUsage(group, userId, eventId, appId, durationSeconds);
-      if (group.balancePolicy?.effect === "log" && (balance?.balanceSeconds ?? 0) <= 0) {
-        balancePolicyLogged = true;
-        await AppUsageEventModel.updateOne({ _id: event._id }, { $set: { balancePolicyLogged: true } });
-      }
-    }
-    return { ...event.toObject(), balancePolicyLogged };
+    return event.toObject();
   } catch (error) {
     if (!(error instanceof mongo.MongoServerError) || error.code !== 11000) throw error;
     const concurrent = await AppUsageEventModel.findOne(key).lean();

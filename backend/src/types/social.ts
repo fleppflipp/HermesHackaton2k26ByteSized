@@ -76,6 +76,7 @@ export interface Group {
   rules: GroupRule[];
   balancePolicy?: BalancePolicy;
   policyUpdatedAt?: Date;
+  balancePolicyUpdatedAt?: Date;
   createdAt: Date;
 }
 

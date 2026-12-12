@@ -87,6 +87,7 @@ const groupSchema = new Schema<Group>(
     rules: [ruleSchema],
     balancePolicy: balancePolicySchema,
     policyUpdatedAt: Date,
+    balancePolicyUpdatedAt: Date,
   },
   { timestamps: { createdAt: true, updatedAt: false } },
 );
