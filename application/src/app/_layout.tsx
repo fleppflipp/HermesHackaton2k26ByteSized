@@ -1,0 +1,74 @@
+import { Tabs } from "expo-router";
+import { StatusBar } from "expo-status-bar";
+import { SymbolView, type SymbolViewProps } from "expo-symbols";
+import { Text, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+
+import modules from "@/components/navigation.module.css";
+import { useTheme } from "@/theme/useTheme";
+
+const destinations = [
+  { route: "index", label: "Ma", title: "Jelen", brand: true, icon: { ios: "house", android: "home", web: "home" } },
+  {
+    route: "statisztika",
+    label: "Statisztika",
+    title: "Statisztika",
+    icon: { ios: "chart.bar", android: "bar_chart", web: "bar_chart" },
+  },
+  {
+    route: "sajat-szabalyok",
+    label: "Saját szabályok",
+    title: "Saját szabályok",
+    icon: { ios: "hand.raised", android: "block", web: "block" },
+  },
+] satisfies { route: string; label: string; title: string; brand?: boolean; icon: SymbolViewProps["name"] }[];
+
+export default function RootLayout() {
+  const theme = useTheme();
+  const styles = modules[theme];
+
+  return (
+    <>
+      <StatusBar style={theme === "dark" ? "light" : "dark"} />
+      <Tabs
+        backBehavior="initialRoute"
+        screenOptions={{
+          sceneStyle: styles.scene,
+          tabBarStyle: styles.tabBar,
+          tabBarItemStyle: styles.tab,
+          tabBarLabelStyle: styles.tabLabel,
+          tabBarLabelPosition: "below-icon",
+          tabBarActiveTintColor: styles.activeText.color?.toString(),
+          tabBarInactiveTintColor: styles.inactiveText.color?.toString(),
+          tabBarHideOnKeyboard: true,
+        }}
+      >
+        {destinations.map(({ route, label, title, icon, brand }) => (
+          <Tabs.Screen
+            key={route}
+            name={route}
+            options={{
+              title: label,
+              tabBarAccessibilityLabel: label,
+              header: () => (
+                <SafeAreaView edges={["top", "left", "right"]} style={styles.headerBackground}>
+                  <View style={styles.header}>
+                    {brand && <View style={styles.mark} />}
+                    <Text accessibilityRole="header" style={styles.title}>
+                      {title}
+                    </Text>
+                  </View>
+                </SafeAreaView>
+              ),
+              tabBarIcon: ({ focused, color }) => (
+                <View style={[styles.tabIcon, focused && styles.tabIconActive]}>
+                  <SymbolView accessible={false} name={icon} tintColor={color} size={Number(styles.icon.width)} />
+                </View>
+              ),
+            }}
+          />
+        ))}
+      </Tabs>
+    </>
+  );
+}
