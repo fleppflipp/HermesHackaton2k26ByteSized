@@ -1,3 +1,5 @@
+import type { Position } from "@/hooks/useLocation";
+
 declare const process: {
   env: {
     EXPO_PUBLIC_API_URL?: string;
@@ -31,15 +33,24 @@ type GroupStats = {
   }[];
 };
 
-async function get<T>(path: string, signal: AbortSignal): Promise<T> {
+async function send(path: string, init: { method?: "GET" | "PUT" | "DELETE"; body?: unknown; signal?: AbortSignal }) {
   if (!isGroupUsageConfigured || !apiUrl || !userId) {
     throw new Error("Missing development API configuration");
   }
-  const response = await fetch(`${apiUrl}/api${path}`, { headers: { "X-User-Id": userId }, signal });
+  const response = await fetch(`${apiUrl}/api${path}`, {
+    method: init.method,
+    headers: { "X-User-Id": userId, ...(init.body !== undefined && { "Content-Type": "application/json" }) },
+    body: init.body === undefined ? undefined : JSON.stringify(init.body),
+    signal: init.signal,
+  });
   if (!response.ok) {
     throw new Error(`Group API returned ${response.status}`);
   }
-  return (await response.json()) as T;
+  return response;
+}
+
+async function get<T>(path: string, signal: AbortSignal): Promise<T> {
+  return (await (await send(path, { signal })).json()) as T;
 }
 
 export function getGroups(signal: AbortSignal) {
@@ -78,4 +89,25 @@ export async function getTodayGroupUsage(groupId: string, signal: AbortSignal) {
       seconds: entry.durationSeconds,
     })),
   };
+}
+
+type SharedLocation = { userId: string; displayName: string; position: Position; updatedAt: string };
+
+export async function getGroupLocations(groupId: string, signal: AbortSignal) {
+  const locations = await get<SharedLocation[]>(`/groups/${encodeURIComponent(groupId)}/locations`, signal);
+  return locations.map(({ userId: id, displayName, position, updatedAt }) => ({
+    id,
+    name: id === userId ? "You" : displayName,
+    self: id === userId,
+    position,
+    updatedAt: new Date(updatedAt),
+  }));
+}
+
+export async function shareLocation(groupId: string, position: Position) {
+  await send(`/groups/${encodeURIComponent(groupId)}/locations/me`, { method: "PUT", body: { position } });
+}
+
+export async function stopSharingLocation(groupId: string) {
+  await send(`/groups/${encodeURIComponent(groupId)}/locations/me`, { method: "DELETE" });
 }

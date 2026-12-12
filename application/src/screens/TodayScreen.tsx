@@ -32,6 +32,7 @@ export function TodayScreen() {
       <DeviceUsage usage={usage} />
       <Section title="Overview">
         <NavigationRow href="/statistics" label="Statistics" caption="Today's usage by app" />
+        <NavigationRow href="/locations" label="Locations" caption="Where your group members are" />
         <NavigationRow href="/personal-rules" label="Personal rules" caption="Block apps on this device" />
       </Section>
     </ScreenScroll>

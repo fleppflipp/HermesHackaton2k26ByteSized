@@ -16,6 +16,12 @@ const destinations = [
     icon: { ios: "chart.bar", android: "bar_chart", web: "bar_chart" },
   },
   {
+    route: "locations",
+    label: "Locations",
+    title: "Locations",
+    icon: { ios: "location", android: "location_on", web: "location_on" },
+  },
+  {
     route: "personal-rules",
     label: "Personal rules",
     title: "Personal rules",

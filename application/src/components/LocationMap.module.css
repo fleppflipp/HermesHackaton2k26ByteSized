@@ -1,0 +1,13 @@
+.map {
+  height: var(--map-height);
+  border-radius: var(--radius-card);
+  overflow: hidden;
+}
+
+.self {
+  color: var(--primary);
+}
+
+.member {
+  color: var(--text);
+}

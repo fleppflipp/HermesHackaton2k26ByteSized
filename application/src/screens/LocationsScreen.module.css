@@ -1,0 +1,14 @@
+.controlRow {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch-size);
+}
+
+.switchOn {
+  background-color: var(--primary);
+}
+
+.switchOff {
+  background-color: var(--input-border);
+}
