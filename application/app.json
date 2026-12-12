@@ -24,6 +24,7 @@
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
+      "./plugins/withShortCmakePath.js",
       "expo-router",
       "expo-font",
       "expo-video",
