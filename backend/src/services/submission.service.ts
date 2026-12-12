@@ -136,7 +136,14 @@ export function createSubmissionService(reviewer?: ProofReviewer) {
     if (!submission.userId.equals(userId) && member.role !== "owner") {
       throw new AppError(403, "The submitter or group owner can retry AI review", "REVIEW_NOT_ALLOWED");
     }
-    return reviewPendingSubmission(submission);
+    if (submission.aiStatus === "pending" && submission.proof.type !== "step_count" && !reviewer) {
+      throw new AppError(503, "AI proof review is not configured on the server.", "AI_REVIEW_DISABLED");
+    }
+    const reviewed = await reviewPendingSubmission(submission);
+    if (reviewed.aiStatus === "pending") {
+      throw new AppError(503, "AI proof review did not return a result. Please try again.", "AI_REVIEW_UNAVAILABLE");
+    }
+    return reviewed;
   }
 
   return { submitTask, retryAiReview };

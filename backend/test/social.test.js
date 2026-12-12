@@ -377,6 +377,12 @@ describe("social HTTP API", () => {
     const pending = await submit(task._id, owner.id, { type: "screenshot", fileId: first });
     assert.equal(pending.aiStatus, "pending");
     assert.equal(pending.aiReason, undefined);
+    const unavailable = await request(`${path}/submissions/${pending._id}/review`, {
+      actor: owner.id,
+      method: "POST",
+      status: 503,
+    });
+    assert.equal(unavailable.code, "AI_REVIEW_UNAVAILABLE");
     nextVerdict = { status: "rejected", reason: "The desk is messy.", confidence: "high" };
     const rejected = await request(`${path}/submissions/${pending._id}/review`, { actor: owner.id, method: "POST" });
     assert.equal(rejected.status, "rejected");
