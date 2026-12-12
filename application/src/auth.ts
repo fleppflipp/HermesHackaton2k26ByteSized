@@ -12,8 +12,13 @@ function configure(nonce?: string) {
   GoogleOneTapSignIn.configure({ webClientId, nonce });
 }
 
+/** The saved session token; readable from background tasks, where React state is not available. */
+export function getSessionToken() {
+  return SecureStore.getItemAsync(sessionKey);
+}
+
 export async function restoreSession(): Promise<Session | null> {
-  const token = await SecureStore.getItemAsync(sessionKey);
+  const token = await getSessionToken();
   if (!token) return null;
   try {
     const { user } = await apiRequest<{ user: User }>("/api/auth/me", { token });
@@ -43,7 +48,7 @@ export async function signIn(): Promise<Session | null> {
 }
 
 export async function signOut(token?: string): Promise<boolean> {
-  const savedToken = token ?? (await SecureStore.getItemAsync(sessionKey));
+  const savedToken = token ?? (await getSessionToken());
   let revoked = true;
   if (savedToken) {
     try {
