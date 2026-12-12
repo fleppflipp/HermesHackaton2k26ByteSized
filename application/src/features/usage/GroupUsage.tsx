@@ -19,7 +19,7 @@ function GroupDetails({ group }: { group: Group }) {
   if (state.status === "error") {
     return <LoadError message="Could not load group statistics." retry={refresh} />;
   }
-  const { total, members, locationLogs } = state.data;
+  const { total, members, locationLogs, balanceLogs } = state.data;
   return (
     <>
       <UsageSummary title={`${group.name} · Today`} seconds={total} caption="Logged app usage" />
@@ -37,6 +37,18 @@ function GroupDetails({ group }: { group: Group }) {
               <Text style={ui.meta}>
                 {entry.member} · {entry.app}
               </Text>
+            </View>
+            <Text style={ui.meta}>{formatDuration(entry.seconds)}</Text>
+          </View>
+        ))}
+      </Section>
+      <Section title="Usage logged after balance ran out">
+        {balanceLogs.length === 0 && <Text style={ui.meta}>No balance-exceeded usage logged today.</Text>}
+        {balanceLogs.map((entry) => (
+          <View key={entry.id} style={ui.row}>
+            <View style={ui.rowCopy}>
+              <Text style={ui.label}>{entry.member}</Text>
+              <Text style={ui.meta}>{entry.app}</Text>
             </View>
             <Text style={ui.meta}>{formatDuration(entry.seconds)}</Text>
           </View>

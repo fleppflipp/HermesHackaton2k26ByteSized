@@ -1,4 +1,4 @@
-import { useFocusEffect } from "expo-router";
+import { useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useVideoPlayer, VideoView, type VideoSource } from "expo-video";
 import { useCallback, useEffect, useState } from "react";
 import { Image, Text, View } from "react-native";
@@ -264,8 +264,9 @@ function TaskList({ id, select }: { id?: string; select: (id?: string) => void }
 
 export function TasksScreen() {
   const ui = useUiStyles();
-  const [id, select] = useState<string>();
-  if (isApiConfigured) return <TaskList key={id ?? "solo"} id={id} select={select} />;
+  const { groupId } = useLocalSearchParams<{ groupId?: string }>();
+  if (isApiConfigured)
+    return <ScopedTasks key={groupId ?? "solo"} initialId={groupId === "solo" ? undefined : groupId} />;
   return (
     <ScreenScroll>
       <Panel>
@@ -276,4 +277,9 @@ export function TasksScreen() {
       </Panel>
     </ScreenScroll>
   );
+}
+
+function ScopedTasks({ initialId }: { initialId?: string }) {
+  const [id, select] = useState(initialId);
+  return <TaskList key={id ?? "solo"} id={id} select={select} />;
 }

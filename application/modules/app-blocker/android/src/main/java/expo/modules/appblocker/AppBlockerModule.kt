@@ -54,6 +54,19 @@ class AppBlockerModule : Module() {
       BlockerStore.setBlockedPackages(context, packages)
     }
 
+    AsyncFunction("setBalanceBlockedApps") { packages: List<String> ->
+      BlockerStore.setBalancePackages(context, packages)
+    }
+
+    AsyncFunction("prepareBalanceUsage") { scope: String, appIds: List<String> ->
+      val usage = DeviceUsage(context)
+      if (usage.hasAccess()) usage.prepareBalanceUsage(scope, appIds) else null
+    }
+
+    AsyncFunction("ackBalanceUsage") { scope: String, eventId: String ->
+      DeviceUsage(context).ackBalanceUsage(scope, eventId)
+    }
+
     AsyncFunction("isBlockingEnabled") {
       BlockerStore.isBlockingEnabled(context)
     }

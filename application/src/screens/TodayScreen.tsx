@@ -1,7 +1,11 @@
-import { router, type Href } from "expo-router";
-import { Pressable, Text, View } from "react-native";
+import { router, useFocusEffect, type Href } from "expo-router";
+import { useCallback } from "react";
+import { AppState, Pressable, Text, View } from "react-native";
 
 import { ScreenScroll, Section, useUiStyles } from "@/components/ui";
+import { isApiConfigured } from "@/features/api";
+import { BalanceView } from "@/features/balance/BalanceView";
+import { syncBalances } from "@/features/balance/sync";
 import { DeviceUsage, useDeviceUsage } from "@/features/usage/DeviceUsage";
 
 function NavigationRow({ href, label, caption }: { href: Href; label: string; caption: string }) {
@@ -27,8 +31,22 @@ function NavigationRow({ href, label, caption }: { href: Href; label: string; ca
 
 export function TodayScreen() {
   const usage = useDeviceUsage();
+  useFocusEffect(
+    useCallback(() => {
+      if (!isApiConfigured) return;
+      const sync = () => {
+        void syncBalances().catch(() => undefined);
+      };
+      sync();
+      const listener = AppState.addEventListener("change", (status) => {
+        if (status === "active") sync();
+      });
+      return () => listener.remove();
+    }, []),
+  );
   return (
     <ScreenScroll refreshing={usage.refreshing} onRefresh={usage.refresh}>
+      {isApiConfigured && <BalanceView />}
       <DeviceUsage usage={usage} />
       <Section title="Overview">
         <NavigationRow href="/tasks" label="Tasks" caption="Submit proof and review group tasks" />

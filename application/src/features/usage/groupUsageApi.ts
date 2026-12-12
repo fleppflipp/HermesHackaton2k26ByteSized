@@ -2,6 +2,7 @@ import { request, userId } from "../api";
 
 type GroupDetails = {
   members: { userId: string; profile?: { displayName: string } }[];
+  balancePolicy: { enabled: boolean } | null;
 };
 type GroupStats = {
   members: {
@@ -9,6 +10,7 @@ type GroupStats = {
     screenTimeSeconds: number;
     earnedMinutes: number;
     tasksCompleted: number;
+    balanceSeconds: number;
     apps: { appId: string; durationSeconds: number }[];
   }[];
   wallOfShame: {
@@ -18,6 +20,7 @@ type GroupStats = {
     ruleName?: string;
     durationSeconds: number;
   }[];
+  balanceExceededUsage: { userId: string; appId: string; durationSeconds: number }[];
 };
 
 export async function getTodayGroupUsage(groupId: string, signal: AbortSignal) {
@@ -42,11 +45,18 @@ export async function getTodayGroupUsage(groupId: string, signal: AbortSignal) {
       total: member.screenTimeSeconds,
       earnedMinutes: member.earnedMinutes,
       tasksCompleted: member.tasksCompleted,
+      balanceSeconds: details.balancePolicy ? member.balanceSeconds : undefined,
       apps: member.apps.map((app) => ({ id: app.appId, label: app.appId, durationSeconds: app.durationSeconds })),
     })),
     locationLogs: stats.wallOfShame.map((entry) => ({
       id: `${entry.ruleId}/${entry.userId}/${entry.appId}`,
       title: entry.ruleName ?? "Location rule",
+      member: nameFor(entry.userId),
+      app: entry.appId,
+      seconds: entry.durationSeconds,
+    })),
+    balanceLogs: stats.balanceExceededUsage.map((entry) => ({
+      id: `${entry.userId}/${entry.appId}`,
       member: nameFor(entry.userId),
       app: entry.appId,
       seconds: entry.durationSeconds,

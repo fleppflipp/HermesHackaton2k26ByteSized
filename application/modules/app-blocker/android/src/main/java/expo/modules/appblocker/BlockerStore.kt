@@ -10,6 +10,8 @@ internal object BlockerStore {
   private const val PREFS_NAME = "app_blocker_prefs"
   private const val KEY_BLOCKED_PACKAGES = "blocked_packages"
   private const val KEY_BLOCKING_ENABLED = "blocking_enabled"
+  private const val KEY_BALANCE_PACKAGES = "balance_packages"
+  private const val KEY_BALANCE_UPDATED = "balance_updated"
 
   private fun prefs(context: Context): SharedPreferences =
     context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -30,7 +32,14 @@ internal object BlockerStore {
 
   @Synchronized
   fun isPackageBlocked(context: Context, packageName: String): Boolean {
-    return getBlockedPackages(context).contains(packageName)
+    return (isBlockingEnabled(context) && getBlockedPackages(context).contains(packageName)) ||
+      (System.currentTimeMillis() - prefs(context).getLong(KEY_BALANCE_UPDATED, 0) < 86400000L &&
+        prefs(context).getStringSet(KEY_BALANCE_PACKAGES, emptySet())?.contains(packageName) == true)
+  }
+
+  fun setBalancePackages(context: Context, packages: Collection<String>) {
+    prefs(context).edit().putStringSet(KEY_BALANCE_PACKAGES, packages.toSet())
+      .putLong(KEY_BALANCE_UPDATED, System.currentTimeMillis()).apply()
   }
 
   @Synchronized

@@ -75,12 +75,14 @@ export function MemberUsage({
   total,
   earnedMinutes,
   tasksCompleted,
+  balanceSeconds,
   apps,
 }: {
   name: string;
   total: number;
   earnedMinutes: number;
   tasksCompleted: number;
+  balanceSeconds?: number;
   apps: AppDuration[];
 }) {
   const ui = useUiStyles();
@@ -89,6 +91,12 @@ export function MemberUsage({
     <View style={styles.member}>
       <Section title={name}>
         <Text style={ui.body}>{formatDuration(total)} of usage</Text>
+        {balanceSeconds !== undefined && (
+          <Text style={ui.meta}>
+            Current balance: {balanceSeconds < 0 ? "−" : ""}
+            {formatDuration(Math.abs(balanceSeconds))}
+          </Text>
+        )}
         <Text style={ui.meta}>
           {earnedMinutes} min earned · {tasksCompleted} {tasksCompleted === 1 ? "task" : "tasks"} completed
         </Text>

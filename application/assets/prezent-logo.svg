@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" role="img" aria-labelledby="title">
+  <title id="title">Prezent</title>
+  <rect id="background" width="1024" height="1024" fill="#162b23"/>
+  <g fill="none" stroke="#c6f4d8" stroke-linecap="round" stroke-width="36">
+    <circle cx="512" cy="512" r="205"/>
+    <path d="M512 236v108m0 336v108M236 512h108m336 0h108"/>
+  </g>
+  <circle cx="512" cy="512" r="47" fill="#d8fa94"/>
+</svg>

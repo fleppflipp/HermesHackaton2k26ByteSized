@@ -6,8 +6,60 @@ import android.app.usage.UsageStatsManager
 import android.content.Context
 import android.os.Process
 import java.util.Calendar
+import java.util.UUID
+import org.json.JSONArray
+import org.json.JSONObject
 
 internal class DeviceUsage(private val context: Context) {
+  private val balancePrefs get() = context.getSharedPreferences("balance_usage", Context.MODE_PRIVATE)
+
+  @Synchronized
+  fun prepareBalanceUsage(scope: String, appIds: List<String>): List<Map<String, Any>> {
+    val now = System.currentTimeMillis()
+    val checkpoint = balancePrefs.getLong("checkpoint:$scope", now)
+    val end = minOf(now, checkpoint + 86400000L)
+    val queue = JSONArray(balancePrefs.getString("queue:$scope", "[]"))
+    val events = context.getSystemService(UsageStatsManager::class.java).queryEvents(checkpoint, end)
+    val event = UsageEvents.Event()
+    var active: String? = null
+    var started = checkpoint
+    fun close(at: Long) {
+      val pkg = active
+      val seconds = ((at - started) / 1000).toInt()
+      if (pkg != null && pkg in appIds && seconds > 0) {
+        queue.put(JSONObject().put("eventId", UUID.randomUUID().toString()).put("appId", pkg)
+          .put("startedAtMs", started).put("durationSeconds", seconds))
+      }
+      active = null
+    }
+    while (events.hasNextEvent()) {
+      events.getNextEvent(event)
+      when (event.eventType) {
+        UsageEvents.Event.ACTIVITY_RESUMED -> if (event.packageName != active) {
+          close(event.timeStamp)
+          active = event.packageName
+          started = event.timeStamp
+        }
+        UsageEvents.Event.ACTIVITY_PAUSED, UsageEvents.Event.ACTIVITY_STOPPED -> if (event.packageName == active) close(event.timeStamp)
+        UsageEvents.Event.SCREEN_NON_INTERACTIVE, UsageEvents.Event.DEVICE_SHUTDOWN, UsageEvents.Event.DEVICE_STARTUP -> close(event.timeStamp)
+      }
+    }
+    close(end)
+    check(balancePrefs.edit().putString("queue:$scope", queue.toString()).putLong("checkpoint:$scope", end).commit())
+    return (0 until queue.length()).map { i ->
+      val item = queue.getJSONObject(i)
+      mapOf("eventId" to item.getString("eventId"), "appId" to item.getString("appId"),
+        "startedAtMs" to item.getLong("startedAtMs").toDouble(), "durationSeconds" to item.getInt("durationSeconds"))
+    }
+  }
+
+  @Synchronized
+  fun ackBalanceUsage(scope: String, eventId: String) {
+    val queue = JSONArray(balancePrefs.getString("queue:$scope", "[]"))
+    val remaining = JSONArray()
+    for (i in 0 until queue.length()) if (queue.getJSONObject(i).getString("eventId") != eventId) remaining.put(queue.getJSONObject(i))
+    check(balancePrefs.edit().putString("queue:$scope", remaining.toString()).commit())
+  }
   @Suppress("DEPRECATION")
   fun hasAccess(): Boolean {
     val appOps = context.getSystemService(AppOpsManager::class.java)
