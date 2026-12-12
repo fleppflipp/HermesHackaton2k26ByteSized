@@ -31,3 +31,5 @@ export const appUsageSchema = z.strictObject({
 export const statsWindowSchema = z
   .strictObject({ from: timestampSchema.optional(), to: timestampSchema.optional() })
   .refine(({ from, to }) => !from || !to || from < to);
+
+export const shareLocationSchema = z.strictObject({ position: positionSchema });
