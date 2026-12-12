@@ -32,3 +32,7 @@ export const appUsageSchema = z.strictObject({
 export const statsWindowSchema = z
   .strictObject({ from: timestampSchema.optional(), to: timestampSchema.optional() })
   .refine(({ from, to }) => !from || !to || from < to);
+
+export const listBalanceTransactionsSchema = z.strictObject({
+  limit: z.coerce.number().int().min(1).max(100).default(50),
+});

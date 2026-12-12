@@ -1,5 +1,5 @@
 import { model, Schema } from "mongoose";
-import type { AppPolicy, Group, GroupMember, GroupRule, GroupTask, Position } from "../types/social.js";
+import type { AppPolicy, BalancePolicy, Group, GroupMember, GroupRule, GroupTask, Position } from "../types/social.js";
 import { avatarSchema } from "./user.model.js";
 
 const memberSchema = new Schema<GroupMember>(
@@ -15,6 +15,16 @@ const appPolicySchema = new Schema<AppPolicy>(
   {
     appIds: { type: [String], required: true },
     effect: { type: String, enum: ["block", "log"], required: true },
+  },
+  { _id: false },
+);
+
+const balancePolicySchema = new Schema<BalancePolicy>(
+  {
+    enabled: { type: Boolean, required: true },
+    appIds: { type: [String], required: true },
+    effect: { type: String, enum: ["block", "log"], required: true },
+    startingBalanceMinutes: { type: Number, required: true, default: 0 },
   },
   { _id: false },
 );
@@ -75,6 +85,7 @@ const groupSchema = new Schema<Group>(
     invite: { type: inviteSchema, select: false },
     tasks: [taskSchema],
     rules: [ruleSchema],
+    balancePolicy: balancePolicySchema,
     policyUpdatedAt: Date,
   },
   { timestamps: { createdAt: true, updatedAt: false } },

@@ -9,6 +9,7 @@ The root `README.md` defines the Digital Wellbeing app's product scope. The Expr
 - Compose Express in `app.ts`. Keep environment loading, MongoDB startup, and HTTP listening in `index.ts`. Add configuration in `config/` and document supported variables in `.env.example` with sample values. Keep local `.env` files and credentials out of Git.
 - Mount feature routers at `/api/<resource>`. Routers register paths and middleware. Controllers validate request data with Zod schemas in `validators/`, call services, and shape HTTP responses. Services own business rules and persistence operations and receive typed values independent of Express. Put Mongoose schemas and query indexes in `models/` and shared domain or service types in `types/`.
 - Use `AppError` for expected application errors. The central error middleware returns `{ error, code }` and logs unexpected failures. Use Pino for logging and keep credentials, proof contents, and precise user locations out of logs.
+- Keep spendable screen-time balance mutations idempotent via unique-indexed `ScreenTimeTransaction` ledger entries paired with atomic `ScreenTimeBalance` updates (so they work on standalone MongoDB without multi-document transactions). Balances carry over across days and may go negative as debt.
 
 ## Product scope
 
