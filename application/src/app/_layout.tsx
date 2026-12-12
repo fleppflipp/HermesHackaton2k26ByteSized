@@ -3,7 +3,7 @@ import { router, Tabs } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { SymbolView, type SymbolViewProps } from "expo-symbols";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Image, Pressable, Text, View, type ImageSourcePropType } from "react-native";
+import { ActivityIndicator, AppState, Image, Pressable, Text, View, type ImageSourcePropType } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { restoreSession, signIn, signOut, type Session } from "@/auth";
@@ -11,6 +11,7 @@ import modules from "@/components/navigation.module.css";
 import { Action, useUiStyles } from "@/components/ui";
 import { setApiSession } from "@/features/api";
 import { SignInScreen } from "@/screens/SignInScreen";
+import { startBackgroundSync, syncNow } from "@/sync/backgroundLocation";
 import { useTheme } from "@/theme/useTheme";
 
 const destinations = [
@@ -26,6 +27,12 @@ const destinations = [
     label: "Tasks",
     title: "Tasks",
     icon: { ios: "checkmark.circle", android: "check_circle", web: "check_circle" },
+  },
+  {
+    route: "groups",
+    label: "Groups",
+    title: "Groups",
+    icon: { ios: "person.2", android: "group", web: "group" },
   },
   {
     route: "statistics",
@@ -85,6 +92,19 @@ export default function RootLayout() {
       active = false;
     };
   }, [restoring]);
+
+  // Once signed in, starts the background rule sync and re-syncs whenever the app returns to the foreground.
+  const signedIn = session !== null;
+  useEffect(() => {
+    if (!signedIn) return;
+    void startBackgroundSync()
+      .then(syncNow)
+      .catch((error: unknown) => console.warn("Background sync setup failed", error));
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state === "active") void syncNow();
+    });
+    return () => subscription.remove();
+  }, [signedIn]);
 
   async function handleSignIn() {
     setBusy(true);

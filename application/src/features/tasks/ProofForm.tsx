@@ -2,13 +2,13 @@ import { useState } from "react";
 import { Image, Modal, Platform, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { Action, Loading, Panel, ScreenScroll, useUiStyles } from "@/components/ui";
+import { Action, ActionFeedback, Loading, Panel, ScreenScroll, TextField, useUiStyles } from "@/components/ui";
 import { userId } from "@/features/api";
 import { useTheme } from "@/theme/useTheme";
 
 import { CameraRecorder } from "./CameraRecorder";
 import { duration, Movie } from "./ProofPlayer";
-import { Field, useTaskAction } from "./TaskForms";
+import { useAsyncAction } from "@/hooks/useAsyncAction";
 import modules from "./recorder.module.css";
 import { pickMedia, submit, uploadMedia, type Media, type Proof, type Selection, type Task } from "./tasksApi";
 import { useProofCapture } from "./useProofCapture";
@@ -63,7 +63,8 @@ export function ProofForm({ path, task, refresh, solo, rejected }: Props) {
   const [files, showFiles] = useState(false);
   const [steps, setSteps] = useState("");
   const [uploaded, setUploaded] = useState<Proof>();
-  const { busy, feedback, run, clearError } = useTaskAction(refresh);
+  const { busy, error, run, clearError } = useAsyncAction(refresh);
+  const feedback = <ActionFeedback busy={busy} error={error} />;
 
   if (!capture.open)
     return <Action label={rejected ? "Try again" : "Add proof"} onPress={() => capture.setOpen(true)} />;
@@ -183,7 +184,12 @@ export function ProofForm({ path, task, refresh, solo, rejected }: Props) {
                     </Panel>
                   )}
                   {task.minSteps !== undefined && (
-                    <Field label={"Or enter steps · Target " + task.minSteps} numeric value={steps} change={setSteps} />
+                    <TextField
+                      label={"Or enter steps · Target " + task.minSteps}
+                      numeric
+                      value={steps}
+                      onChangeText={setSteps}
+                    />
                   )}
                 </>
               )}

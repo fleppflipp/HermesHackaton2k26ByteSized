@@ -2,12 +2,23 @@ import { useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { Image, Text, View, type ImageSourcePropType } from "react-native";
 
-import { Action, Loading, LoadError, Panel, ScreenScroll, Section, useUiStyles } from "@/components/ui";
+import {
+  Action,
+  ActionFeedback,
+  Choice,
+  Loading,
+  LoadError,
+  Panel,
+  ScreenScroll,
+  Section,
+  useUiStyles,
+} from "@/components/ui";
 import { getGroups, source, userId } from "@/features/api";
 import { Movie } from "@/features/tasks/ProofPlayer";
 import { ProofForm } from "@/features/tasks/ProofForm";
-import { Choice, NewTask, useTaskAction } from "@/features/tasks/TaskForms";
+import { NewTask } from "@/features/tasks/TaskForms";
 import { loadTasks, loadScreenshot, review, type Submission } from "@/features/tasks/tasksApi";
+import { useAsyncAction } from "@/hooks/useAsyncAction";
 import { useScreenData } from "@/hooks/useScreenData";
 
 const pipiOk = require("../../assets/pipi-ok.png") as ImageSourcePropType;
@@ -32,7 +43,7 @@ function Verdict({
   owner: boolean;
 }) {
   const ui = useUiStyles();
-  const { busy, feedback, run } = useTaskAction(refresh);
+  const { busy, error, run } = useAsyncAction(refresh);
   const [show, setShow] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [loaded, setLoaded] = useState(false);
@@ -133,7 +144,7 @@ function Verdict({
         ) : (
           <Movie fail={setFailed} media={media} ready={() => setLoaded(true)} />
         ))}
-      {feedback}
+      <ActionFeedback busy={busy} error={error} />
       {!busy && aiStatus === "pending" && (mine || owner) && (
         <Action
           label="Retry AI review"

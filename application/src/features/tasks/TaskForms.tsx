@@ -1,83 +1,9 @@
 import { useState } from "react";
-import { Pressable, Text, TextInput, View } from "react-native";
+import { Text, View } from "react-native";
 
-import { Action, Loading, Panel, useUiStyles } from "@/components/ui";
+import { Action, ActionFeedback, Choice, Panel, TextField, useUiStyles } from "@/components/ui";
+import { useAsyncAction } from "@/hooks/useAsyncAction";
 import { createTask, type Task } from "./tasksApi";
-
-export function useTaskAction(refresh: () => void) {
-  const [busy, setBusy] = useState("");
-  const [error, setError] = useState("");
-  async function run(label: string, work: () => Promise<unknown>) {
-    if (busy) return;
-    setError("");
-    setBusy(label);
-    try {
-      await work();
-      refresh();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Please try again.");
-    } finally {
-      setBusy("");
-    }
-  }
-  const ui = useUiStyles();
-  const feedback = busy ? (
-    <Loading label={busy} />
-  ) : error ? (
-    <Text accessibilityRole="alert" style={[ui.body, ui.error]}>
-      {error}
-    </Text>
-  ) : null;
-  return { busy, run, feedback, clearError: () => setError("") };
-}
-
-export function Field({
-  label,
-  value,
-  change,
-  numeric = false,
-  maxLength = 6,
-}: {
-  label: string;
-  value: string;
-  change: (v: string) => void;
-  numeric?: boolean;
-  maxLength?: number;
-}) {
-  const ui = useUiStyles();
-  return (
-    <View style={ui.section}>
-      <Text style={ui.meta}>{label}</Text>
-      <TextInput
-        accessibilityLabel={label}
-        style={ui.input}
-        value={value}
-        onChangeText={(v) => change(numeric ? v.replace(/\D/g, "") : v)}
-        keyboardType={numeric ? "number-pad" : "default"}
-        maxLength={maxLength}
-        multiline={maxLength > 100}
-      />
-    </View>
-  );
-}
-
-export function Choice({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
-  const ui = useUiStyles();
-  return (
-    <Pressable
-      accessibilityRole="radio"
-      accessibilityLabel={label}
-      accessibilityState={{ checked: selected }}
-      onPress={onPress}
-      style={({ pressed }) => [ui.choice, selected && ui.chosen, pressed && ui.pressed]}
-    >
-      <Text style={[ui.body, selected && ui.accent]}>
-        {selected ? "✓ " : ""}
-        {label}
-      </Text>
-    </Pressable>
-  );
-}
 
 type FormProps = { path: string; refresh: () => void };
 export function NewTask({ path, refresh, others }: { others: number } & FormProps) {
@@ -89,7 +15,7 @@ export function NewTask({ path, refresh, others }: { others: number } & FormProp
   const [steps, setSteps] = useState("");
   const [votes, setVotes] = useState("0");
   const [cadence, setCadence] = useState<Task["cadence"]>("once");
-  const { run, busy, feedback } = useTaskAction(refresh);
+  const { run, busy, error } = useAsyncAction(refresh);
   if (!open) return <Action label="Add task" onPress={() => setOpen(true)} />;
   async function save() {
     if (!title.trim() || !description.trim()) throw new Error("Enter a title and what the proof should show.");
@@ -114,22 +40,34 @@ export function NewTask({ path, refresh, others }: { others: number } & FormProp
   return (
     <Panel>
       <Text style={ui.title}>New task</Text>
-      <Field label="Task name" value={title} change={setTitle} maxLength={100} />
-      <Field label="What should the proof show?" value={description} change={setDescription} maxLength={500} />
+      <TextField label="Task name" value={title} onChangeText={setTitle} maxLength={100} />
+      <TextField
+        label="What should the proof show?"
+        value={description}
+        onChangeText={setDescription}
+        maxLength={500}
+        multiline
+      />
       <View style={ui.choices}>
         <Choice label="Once" selected={cadence === "once"} onPress={() => setCadence("once")} />
         <Choice label="Daily (UTC)" selected={cadence === "daily"} onPress={() => setCadence("daily")} />
       </View>
-      <Field label="Screen time reward (minutes)" numeric value={reward} change={setReward} />
-      <Field label="Step target (optional)" numeric value={steps} change={setSteps} />
+      <TextField label="Screen time reward (minutes)" numeric value={reward} onChangeText={setReward} maxLength={6} />
+      <TextField label="Step target (optional)" numeric value={steps} onChangeText={setSteps} maxLength={6} />
       {others > 0 && (
-        <Field label={"Member approvals after review (0–" + others + ")"} numeric value={votes} change={setVotes} />
+        <TextField
+          label={"Member approvals after review (0–" + others + ")"}
+          numeric
+          value={votes}
+          onChangeText={setVotes}
+          maxLength={6}
+        />
       )}
-      {feedback}
+      <ActionFeedback busy={busy} error={error} />
       {!busy && (
         <View style={ui.choices}>
           <Action label="Create task" onPress={() => void run("Creating task…", save)} />
-          <Action secondary label="Cancel" onPress={() => setOpen(false)} />
+          <Action label="Cancel" variant="secondary" onPress={() => setOpen(false)} />
         </View>
       )}
     </Panel>

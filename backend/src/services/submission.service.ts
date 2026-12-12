@@ -201,3 +201,18 @@ export async function approveSubmission(
   }
   return updated ?? requireSubmission(groupId, submissionId);
 }
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+export async function getUserStreak(userId: Types.ObjectId, now = new Date()) {
+  const completed = await TaskSubmissionModel.aggregate<{ _id: string }>([
+    { $match: { userId, status: "approved", completedAt: { $exists: true } } },
+    { $group: { _id: { $dateToString: { format: "%Y-%m-%d", date: "$completedAt" } } } },
+  ]);
+  const days = new Set(completed.map((day) => day._id));
+  const dayKey = (offset: number) => taskOccurrenceKey({ cadence: "daily" }, new Date(now.getTime() - offset * DAY_MS));
+  const completedToday = days.has(dayKey(0));
+  let streakDays = 0;
+  for (let offset = completedToday ? 0 : 1; days.has(dayKey(offset)); offset++) streakDays++;
+  return { streakDays, completedToday };
+}

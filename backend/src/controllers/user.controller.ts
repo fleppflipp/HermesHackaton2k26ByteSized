@@ -8,6 +8,7 @@ import {
   updateUser,
   userProfile,
 } from "../services/user.service.js";
+import { getUserStreak } from "../services/submission.service.js";
 import { objectId } from "../validators/social.validators.js";
 import { userProfileSchema } from "../validators/user.validators.js";
 
@@ -32,4 +33,8 @@ export async function viewUserAvatar(req: Request, res: Response) {
   const userId = objectId.parse(req.params.userId);
   await requireVisibleUser(actorId(req), userId);
   sendAvatar(res, await getUserAvatar(userId));
+}
+
+export async function viewStreak(req: Request, res: Response) {
+  res.json(await getUserStreak(actorId(req)));
 }
