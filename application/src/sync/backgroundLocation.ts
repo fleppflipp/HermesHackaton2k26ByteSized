@@ -6,6 +6,10 @@ import { syncOnce } from "./ruleSync";
 
 const taskName = "rule-sync-location";
 
+export async function stopBackgroundSync() {
+  if (await Location.hasStartedLocationUpdatesAsync(taskName)) await Location.stopLocationUpdatesAsync(taskName);
+}
+
 function toPosition({ coords }: Location.LocationObject): Position {
   return { latitude: coords.latitude, longitude: coords.longitude };
 }
@@ -20,10 +24,12 @@ TaskManager.defineTask<{ locations: Location.LocationObject[] }>(taskName, async
   await syncOnce(latest && toPosition(latest));
 });
 
-/** Syncs rules now with the last known position (used when the app comes to the foreground). */
+/** Syncs rules with a fresh position when the app comes to the foreground. */
 export async function syncNow() {
   const { granted } = await Location.getForegroundPermissionsAsync();
-  const last = granted ? await Location.getLastKnownPositionAsync() : null;
+  const last = granted
+    ? await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High }).catch(() => null)
+    : null;
   await syncOnce(last ? toPosition(last) : undefined);
 }
 

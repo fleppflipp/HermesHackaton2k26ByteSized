@@ -2,6 +2,8 @@ package expo.modules.appblocker
 
 import android.content.Context
 import android.content.SharedPreferences
+import org.json.JSONArray
+import org.json.JSONObject
 
 /**
  * Persistent storage for the app blocker's enabled state and blocked package lists.
@@ -52,6 +54,47 @@ internal object BlockerStore {
   fun setBalancePackages(context: Context, packages: Collection<String>) {
     prefs(context).edit().putStringSet(KEY_BALANCE_PACKAGES, packages.toSet())
       .putLong(KEY_BALANCE_UPDATED, System.currentTimeMillis()).apply()
+  }
+
+  @Synchronized
+  fun setBalanceBudgets(context: Context, payload: String) {
+    val budgets = JSONArray(payload)
+    val usage = DeviceUsage(context)
+    val notified = prefs(context).getStringSet("budget_notified", emptySet()).orEmpty().toMutableSet()
+    val scopes = mutableSetOf<String>()
+    for (i in 0 until budgets.length()) {
+      val budget = budgets.getJSONObject(i)
+      val scope = budget.getString("scope")
+      scopes.add(scope)
+      val checkpoint = usage.checkpoint(scope)
+      budget.put("checkpointMs", checkpoint).put("updatedAtMs", System.currentTimeMillis())
+      val apps = budget.getJSONArray("appIds")
+      val ids = (0 until apps.length()).map { apps.getString(it) }.toSet()
+      if (usage.hasAccess() && budget.getDouble("balanceSeconds") > usage.spentSince(checkpoint, ids)) notified.remove(scope)
+    }
+    notified.retainAll(scopes)
+    prefs(context).edit().putString("balance_budgets", budgets.toString()).putStringSet("budget_notified", notified).apply()
+  }
+
+  @Synchronized
+  fun exhaustedBudgets(context: Context, pkg: String): List<JSONObject> {
+    val usage = DeviceUsage(context)
+    if (!usage.hasAccess()) return emptyList()
+    val budgets = JSONArray(prefs(context).getString("balance_budgets", "[]"))
+    return (0 until budgets.length()).map { budgets.getJSONObject(it) }.filter { budget ->
+      val apps = budget.getJSONArray("appIds")
+      val ids = (0 until apps.length()).map { apps.getString(it) }.toSet()
+      pkg in ids && System.currentTimeMillis() - budget.getLong("updatedAtMs") < 86400000L &&
+        budget.getDouble("balanceSeconds") <= usage.spentSince(budget.getLong("checkpointMs"), ids)
+    }
+  }
+
+  @Synchronized
+  fun markBudgetNotified(context: Context, scope: String): Boolean {
+    val notified = prefs(context).getStringSet("budget_notified", emptySet()).orEmpty().toMutableSet()
+    if (!notified.add(scope)) return false
+    prefs(context).edit().putStringSet("budget_notified", notified).apply()
+    return true
   }
 
   @Synchronized

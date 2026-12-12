@@ -1,4 +1,4 @@
-import { Platform } from "react-native";
+import { PermissionsAndroid, Platform } from "react-native";
 import { requireOptionalNativeModule } from "expo-modules-core";
 
 export type InstalledApp = {
@@ -14,6 +14,8 @@ type AppBlockerNativeModule = {
   setBlockedApps(packages: string[]): Promise<void>;
   setRuleBlockedApps(packages: string[]): Promise<void>;
   setBalanceBlockedApps?(packages: string[]): Promise<void>;
+  setBalanceBudgets?(payload: string): Promise<void>;
+  setLocationZones?(payload: string): Promise<void>;
   prepareBalanceUsage?(scope: string, appIds: string[]): Promise<BalanceUsage[] | null>;
   ackBalanceUsage?(scope: string, eventId: string): Promise<void>;
   isBlockingEnabled(): Promise<boolean>;
@@ -24,6 +26,14 @@ type AppBlockerNativeModule = {
 
 export type AppUsage = InstalledApp & { durationSeconds: number };
 export type BalanceUsage = { eventId: string; appId: string; startedAtMs: number; durationSeconds: number };
+export type BalanceBudget = {
+  scope: string;
+  name: string;
+  appIds: string[];
+  balanceSeconds: number;
+  effect: "block" | "log";
+};
+export type LocationZone = { key: string; name: string; appIds: string[] };
 
 const nativeModule =
   Platform.OS === "android" ? requireOptionalNativeModule<AppBlockerNativeModule>("AppBlocker") : null;
@@ -59,6 +69,27 @@ export async function setRuleBlockedApps(packages: string[]): Promise<void> {
 
 export async function setBalanceBlockedApps(packages: string[]): Promise<void> {
   await nativeModule?.setBalanceBlockedApps?.(packages);
+}
+
+export async function setBalanceBudgets(budgets: BalanceBudget[]) {
+  await nativeModule?.setBalanceBudgets?.(JSON.stringify(budgets));
+}
+
+export async function setLocationZones(zones: LocationZone[]) {
+  await nativeModule?.setLocationZones?.(JSON.stringify(zones));
+}
+
+export async function requestRuleNotifications() {
+  if (Platform.OS === "android" && Number(Platform.Version) >= 33) {
+    await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS);
+  }
+}
+
+export async function clearSyncedRules() {
+  await setBalanceBudgets([]);
+  await setBalanceBlockedApps([]);
+  await setRuleBlockedApps([]);
+  await setLocationZones([]);
 }
 export async function prepareBalanceUsage(scope: string, appIds: string[]): Promise<BalanceUsage[] | null> {
   return (await nativeModule?.prepareBalanceUsage?.(scope, appIds)) ?? null;

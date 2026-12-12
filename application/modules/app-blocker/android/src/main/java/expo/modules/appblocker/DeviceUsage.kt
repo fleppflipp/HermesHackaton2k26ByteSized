@@ -13,24 +13,22 @@ import org.json.JSONObject
 internal class DeviceUsage(private val context: Context) {
   private val balancePrefs get() = context.getSharedPreferences("balance_usage", Context.MODE_PRIVATE)
 
-  @Synchronized
-  fun prepareBalanceUsage(scope: String, appIds: List<String>): List<Map<String, Any>> {
-    val now = System.currentTimeMillis()
-    val checkpoint = balancePrefs.getLong("checkpoint:$scope", now)
-    val end = minOf(now, checkpoint + 86400000L)
-    val queue = JSONArray(balancePrefs.getString("queue:$scope", "[]"))
-    val events = context.getSystemService(UsageStatsManager::class.java).queryEvents(checkpoint, end)
+  fun checkpoint(scope: String): Long = balancePrefs.getLong("checkpoint:$scope", System.currentTimeMillis())
+
+  // Look back to recover an app that was already open at the checkpoint. Count only after it.
+  private fun sessions(from: Long, end: Long): List<Triple<String, Long, Int>> {
+    val events = context.getSystemService(UsageStatsManager::class.java).queryEvents(maxOf(0L, from - 86400000L), end)
+      ?: return emptyList()
+    val result = mutableListOf<Triple<String, Long, Int>>()
     val event = UsageEvents.Event()
     var active: String? = null
     var activeClass: String? = null
-    var started = checkpoint
+    var started = from
     fun close(at: Long) {
       val pkg = active
-      val seconds = ((at - started) / 1000).toInt()
-      if (pkg != null && pkg in appIds && seconds > 0) {
-        queue.put(JSONObject().put("eventId", UUID.randomUUID().toString()).put("appId", pkg)
-          .put("startedAtMs", started).put("durationSeconds", seconds))
-      }
+      val start = maxOf(from, started)
+      val seconds = ((at - start) / 1000).toInt()
+      if (pkg != null && seconds > 0) result.add(Triple(pkg, start, seconds))
       active = null
       activeClass = null
     }
@@ -49,10 +47,27 @@ internal class DeviceUsage(private val context: Context) {
         // foreground activity's pause ends the session; stop events arrive late and are ignored.
         UsageEvents.Event.ACTIVITY_PAUSED ->
           if (event.packageName == active && event.className == activeClass) close(event.timeStamp)
-        UsageEvents.Event.SCREEN_NON_INTERACTIVE, UsageEvents.Event.DEVICE_SHUTDOWN, UsageEvents.Event.DEVICE_STARTUP -> close(event.timeStamp)
+        UsageEvents.Event.SCREEN_NON_INTERACTIVE, UsageEvents.Event.KEYGUARD_SHOWN,
+        UsageEvents.Event.DEVICE_SHUTDOWN, UsageEvents.Event.DEVICE_STARTUP -> close(event.timeStamp)
       }
     }
     close(end)
+    return result
+  }
+
+  fun spentSince(checkpoint: Long, appIds: Set<String>): Int =
+    sessions(checkpoint, System.currentTimeMillis()).filter { it.first in appIds }.sumOf { it.third }
+
+  @Synchronized
+  fun prepareBalanceUsage(scope: String, appIds: List<String>): List<Map<String, Any>> {
+    val now = System.currentTimeMillis()
+    val checkpoint = balancePrefs.getLong("checkpoint:$scope", now)
+    val end = minOf(now, checkpoint + 86400000L)
+    val queue = JSONArray(balancePrefs.getString("queue:$scope", "[]"))
+    for ((pkg, started, seconds) in sessions(checkpoint, end)) {
+      if (pkg in appIds) queue.put(JSONObject().put("eventId", UUID.randomUUID().toString()).put("appId", pkg)
+        .put("startedAtMs", started).put("durationSeconds", seconds))
+    }
     check(balancePrefs.edit().putString("queue:$scope", queue.toString()).putLong("checkpoint:$scope", end).commit())
     return (0 until queue.length()).map { i ->
       val item = queue.getJSONObject(i)

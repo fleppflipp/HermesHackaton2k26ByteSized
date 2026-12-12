@@ -2,6 +2,10 @@ package expo.modules.appblocker
 
 import android.accessibilityservice.AccessibilityService
 import android.content.Context
+import android.app.KeyguardManager
+import android.os.Handler
+import android.os.HandlerThread
+import android.os.PowerManager
 import android.view.accessibility.AccessibilityEvent
 import android.view.inputmethod.InputMethodManager
 
@@ -10,10 +14,22 @@ import android.view.inputmethod.InputMethodManager
  */
 class AppBlockerAccessibilityService : AccessibilityService() {
   private var overlayManager: BlockOverlayManager? = null
+  private var monitorThread: HandlerThread? = null
+  private var monitor: Handler? = null
+  @Volatile private var foregroundPackage: String? = null
+  private val tick = object : Runnable {
+    override fun run() {
+      checkCurrentApp()
+      monitor?.postDelayed(this, 1000)
+    }
+  }
 
   override fun onServiceConnected() {
     super.onServiceConnected()
     overlayManager = BlockOverlayManager(this)
+    monitorThread = HandlerThread("PrezentRuleMonitor").also { it.start() }
+    monitor = Handler(requireNotNull(monitorThread).looper)
+    monitor?.post(tick)
   }
 
   override fun onAccessibilityEvent(event: AccessibilityEvent?) {
@@ -22,23 +38,57 @@ class AppBlockerAccessibilityService : AccessibilityService() {
     }
 
     val pkg = event.packageName?.toString() ?: return
+    if (pkg == packageName && event.className?.toString() == "$packageName.MainActivity") {
+      foregroundPackage = null
+      overlayManager?.hide()
+      return
+    }
     if (pkg.isBlank() || shouldIgnorePackage(pkg)) {
       return
     }
 
-    if (BlockerStore.isPackageBlocked(this, pkg)) {
-      val label = resolveAppLabel(pkg)
-      overlayManager?.show(pkg, label)
+    foregroundPackage = pkg
+    monitor?.post { checkCurrentApp() }
+  }
+
+  private fun checkCurrentApp() {
+    val pkg = foregroundPackage ?: return
+    if (!getSystemService(PowerManager::class.java).isInteractive || getSystemService(KeyguardManager::class.java).isKeyguardLocked) {
+      overlayManager?.hide()
+      return
+    }
+    val exhausted = BlockerStore.exhaustedBudgets(this, pkg)
+    if (foregroundPackage != pkg) return
+    var expiredNow = false
+    for (budget in exhausted) {
+      val block = budget.getString("effect") == "block"
+      if (BlockerStore.markBudgetNotified(this, budget.getString("scope"))) {
+        RuleNotifications.timeExpired(this, budget.getString("scope"), budget.getString("name"), pkg, block)
+        expiredNow = expiredNow || block
+      }
+    }
+    if (expiredNow) {
+      // Stop charging for an app hidden behind a blocking overlay: actually leave it.
+      performGlobalAction(GLOBAL_ACTION_HOME)
+      foregroundPackage = null
+      overlayManager?.hide()
+    } else if (BlockerStore.isPackageBlocked(this, pkg) || exhausted.any { it.getString("effect") == "block" }) {
+      overlayManager?.show(pkg, RuleNotifications.appLabel(this, pkg))
     } else {
       overlayManager?.hide()
     }
   }
 
   override fun onInterrupt() {
+    foregroundPackage = null
     overlayManager?.hide()
   }
 
   override fun onDestroy() {
+    monitor?.removeCallbacksAndMessages(null)
+    monitorThread?.quitSafely()
+    monitor = null
+    monitorThread = null
     overlayManager?.hide()
     overlayManager = null
     super.onDestroy()
@@ -54,12 +104,4 @@ class AppBlockerAccessibilityService : AccessibilityService() {
     return isKeyboard
   }
 
-  private fun resolveAppLabel(pkg: String): String {
-    return try {
-      val appInfo = packageManager.getApplicationInfo(pkg, 0)
-      packageManager.getApplicationLabel(appInfo).toString()
-    } catch (_: Exception) {
-      pkg
-    }
-  }
 }

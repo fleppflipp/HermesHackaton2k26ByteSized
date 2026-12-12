@@ -571,6 +571,46 @@ describe("social HTTP API", () => {
     await request(`${path}/stats`, { actor: outsider.id, status: 403 });
   });
 
+  it("creates and updates rectangular location zones through HTTP", async () => {
+    const { owner, member, outsider, path, token } = await createGroup();
+    await join(member.id, token);
+    const bounds = {
+      southWest: { latitude: 46.76, longitude: 23.58 },
+      northEast: { latitude: 46.78, longitude: 23.6 },
+    };
+    const body = {
+      name: "Campus",
+      type: "location",
+      effect: "block",
+      enabled: true,
+      appIds: ["com.instagram.android"],
+      config: { bounds, userIds: [member.id] },
+    };
+    await request(`${path}/rules`, { actor: member.id, method: "POST", body, status: 403 });
+    await request(`${path}/rules`, { actor: outsider.id, method: "POST", body, status: 403 });
+    const created = await request(`${path}/rules`, { actor: owner.id, method: "POST", body, status: 201 });
+    assert.deepEqual(created.config.bounds, bounds);
+    const group = await request(path, { actor: owner.id });
+    assert.deepEqual(group.rules.find((rule) => rule._id === created._id).config.bounds, bounds);
+    const evaluate = (actor, position) =>
+      request(`${path}/rules/evaluate`, { actor, method: "POST", body: { position } });
+    assert.deepEqual((await evaluate(member.id, bounds.southWest)).blockedAppIds, body.appIds);
+    assert.deepEqual((await evaluate(owner.id, bounds.southWest)).blockedAppIds, []);
+    assert.deepEqual((await evaluate(member.id, { latitude: 46.8, longitude: 23.59 })).blockedAppIds, []);
+    await request(`${path}/rules/${created._id}`, {
+      actor: owner.id,
+      method: "PUT",
+      body: { ...body, enabled: false },
+    });
+    assert.deepEqual((await evaluate(member.id, bounds.southWest)).blockedAppIds, []);
+    await request(`${path}/rules/${created._id}`, {
+      actor: owner.id,
+      method: "PUT",
+      body: { ...body, name: "Updated campus" },
+    });
+    assert.deepEqual((await evaluate(member.id, bounds.southWest)).blockedAppIds, body.appIds);
+  });
+
   it("shares member locations within the group until a member stops sharing", async () => {
     const { owner, member, outsider, path, token } = await createGroup();
     await join(member.id, token);

@@ -1,6 +1,7 @@
 import * as SecureStore from "expo-secure-store";
 import { GoogleOneTapSignIn, isSuccessResponse } from "react-native-nitro-google-signin";
 import { apiRequest, ApiError } from "@/api/client";
+import { clearSyncedRules } from "../modules/app-blocker";
 
 export type User = { id: string; displayName: string; avatarUrl: string | null };
 export type Session = { token: string; user: User };
@@ -58,6 +59,7 @@ export async function signOut(token?: string): Promise<boolean> {
     }
   }
   await SecureStore.deleteItemAsync(sessionKey);
+  await clearSyncedRules();
   try {
     configure();
     await GoogleOneTapSignIn.signOut();

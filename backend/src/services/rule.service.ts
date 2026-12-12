@@ -34,7 +34,12 @@ export function matchingLocationRules(rules: GroupRule[], userId: Types.ObjectId
       rule.enabled &&
       rule.type === "location" &&
       rule.config.userIds.some((target) => target.equals(userId)) &&
-      distanceMeters(position, rule.config.position) <= rule.config.radiusMeters,
+      (rule.config.bounds
+        ? position.latitude >= rule.config.bounds.southWest.latitude &&
+          position.latitude <= rule.config.bounds.northEast.latitude &&
+          position.longitude >= rule.config.bounds.southWest.longitude &&
+          position.longitude <= rule.config.bounds.northEast.longitude
+        : distanceMeters(position, rule.config.position) <= rule.config.radiusMeters),
   );
 }
 
