@@ -1,0 +1,9 @@
+export const ASSISTANT_MAX_MODEL_CALLS = 6;
+export const ASSISTANT_TIMEOUT_MS = 20_000;
+export const ASSISTANT_MAX_RETRIES = 1;
+export const ASSISTANT_MAX_COMPLETION_TOKENS = 800;
+export const ASSISTANT_MAX_MESSAGES = 12;
+export const ASSISTANT_MAX_MESSAGE_CHARS = 2_000;
+export const ASSISTANT_ACTION_TTL_MS = 15 * 60_000;
+export const ASSISTANT_REQUESTS_PER_MINUTE = 20;
+export const NEW_GROUP_REF = "new_group";

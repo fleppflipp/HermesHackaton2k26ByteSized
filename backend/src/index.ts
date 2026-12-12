@@ -12,6 +12,8 @@ import { SessionModel } from "./models/session.model.js";
 import { AuthNonceModel } from "./models/authNonce.model.js";
 import { googleVerifier } from "./services/auth.service.js";
 import { createProofReviewer } from "./services/proofReviewer.service.js";
+import { createAssistant } from "./services/assistant.service.js";
+import { AssistantActionModel } from "./models/assistantAction.model.js";
 
 let logger = pino();
 
@@ -22,12 +24,19 @@ try {
     AZURE_OPENAI_ENDPOINT: endpoint,
     AZURE_OPENAI_API_KEY: apiKey,
     AZURE_OPENAI_DEPLOYMENT: deployment,
+    AZURE_OPENAI_AGENT_DEPLOYMENT: agentDeployment,
   } = environment;
   const reviewer =
     endpoint && apiKey && deployment ? createProofReviewer({ endpoint, apiKey, deployment }, logger) : undefined;
   if (!reviewer) logger.warn("AI proof review disabled");
+  const assistant =
+    endpoint && apiKey && agentDeployment
+      ? createAssistant({ endpoint, apiKey, deployment: agentDeployment }, logger)
+      : undefined;
+  if (!assistant) logger.warn("Helper assistant disabled");
   const app = createApp(logger, {
     reviewer,
+    assistant,
     verifyGoogle: googleVerifier(environment.GOOGLE_WEB_CLIENT_ID),
     trustProxyIp: environment.NODE_ENV === "production" ? environment.TRUST_PROXY_IP : undefined,
   });
@@ -41,6 +50,7 @@ try {
     AppUsageEventModel.init(),
     SessionModel.init(),
     AuthNonceModel.init(),
+    AssistantActionModel.init(),
   ]);
   await new Promise<void>((resolve, reject) => {
     app.listen(port, host, (error?: Error) => {
