@@ -1,0 +1,55 @@
+.hero {
+  background-color: var(--hero);
+  border-color: var(--hero-border);
+}
+
+.heroHeading {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.heroCopy {
+  flex: 1;
+  gap: var(--space-1);
+}
+
+.mascot {
+  width: var(--mascot-size);
+  height: var(--mascot-size);
+  flex-shrink: 1;
+}
+
+.steps {
+  gap: var(--space-3);
+}
+
+.step {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.stepNumber {
+  width: var(--mark-size);
+  height: var(--mark-size);
+  border-radius: var(--radius-round);
+  align-items: center;
+  justify-content: center;
+  background-color: var(--active);
+}
+
+.stepNumberLabel {
+  font-family: var(--font-body);
+  color: var(--primary);
+  font-size: var(--size-meta);
+  font-weight: var(--weight-semibold);
+}
+
+.spacer {
+  flex: 1;
+}
+
+.signIn {
+  align-self: stretch;
+}
