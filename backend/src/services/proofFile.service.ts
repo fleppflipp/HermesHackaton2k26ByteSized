@@ -11,7 +11,7 @@ import {
 } from "../config/proof.config.js";
 import { AppError } from "../errors/AppError.js";
 import { ProofFileModel } from "../models/proofFile.model.js";
-import type { MediaProof, MediaProofType, ReviewMedia } from "../types/social.js";
+import type { MediaProof, MediaProofType, ReviewMedia, Timelapse } from "../types/social.js";
 import { detectImageType } from "./avatar.service.js";
 import { requireMembership } from "./group.service.js";
 import { extractFrames, probeVideo } from "./videoFrames.service.js";
@@ -37,10 +37,12 @@ function checkProofData(type: MediaProofType, data: unknown, contentType: string
   const isImage = type === "screenshot";
   const maxBytes = isImage ? MAX_PROOF_IMAGE_BYTES : MAX_PROOF_VIDEO_BYTES;
   if (data.length > maxBytes) throw new AppError(413, "Proof file is too large", "PAYLOAD_TOO_LARGE");
-  const matches = isImage
-    ? detectImageType(data) === contentType
-    : (contentType === "video/mp4" || contentType === "video/quicktime") && data.toString("ascii", 4, 8) === "ftyp";
-  if (!matches) throw invalidProof();
+  if (isImage) {
+    if (detectImageType(data) !== contentType) throw invalidProof();
+  } else {
+    const matches = contentType === "video/mp4" || contentType === "video/quicktime";
+    if (!matches || data.toString("ascii", 4, 8) !== "ftyp") throw invalidProof();
+  }
   return data;
 }
 
@@ -54,6 +56,7 @@ export async function saveProofFile(
   type: MediaProofType,
   data: unknown,
   contentType?: string,
+  timelapse?: Timelapse,
 ) {
   await requireMembership(groupId, userId);
   const body = checkProofData(type, data, contentType);
@@ -75,6 +78,9 @@ export async function saveProofFile(
       if (durationSeconds > MAX_VIDEO_SECONDS) {
         throw new AppError(422, "Video must be at most 60 seconds long", "VIDEO_TOO_LONG");
       }
+      if (timelapse && Math.abs(timelapse.originalDurationSeconds / timelapse.speedMultiplier - durationSeconds) > 1) {
+        throw new AppError(422, "Timelapse metadata does not match the video length", "INVALID_TIMELAPSE");
+      }
     }
     await ProofFileModel.create({
       _id: fileId,
@@ -85,6 +91,7 @@ export async function saveProofFile(
       sizeBytes: body.length,
       sha256,
       durationSeconds,
+      timelapse,
     });
     return {
       fileId: fileId.toString(),
@@ -92,6 +99,7 @@ export async function saveProofFile(
       mimeType,
       sizeBytes: body.length,
       ...(durationSeconds === undefined ? {} : { durationSeconds }),
+      timelapse,
       url: `/api/groups/${groupId.toString()}/proofs/${fileId.toString()}`,
     };
   } catch (error) {
@@ -131,5 +139,10 @@ export async function loadReviewMedia(proof: MediaProof): Promise<ReviewMedia> {
     return { type: "screenshot", mimeType: file.mimeType, data: await readFile(path) };
   }
   const durationSeconds = file.durationSeconds as number;
-  return { type: file.type, durationSeconds, frames: await extractFrames(path, durationSeconds) };
+  return {
+    type: file.type,
+    durationSeconds,
+    timelapse: file.timelapse,
+    frames: await extractFrames(path, durationSeconds),
+  };
 }

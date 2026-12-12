@@ -86,7 +86,7 @@ Send `Authorization: Bearer <sessionToken>` on social routes after Google sign-i
 | `POST /api/groups/:groupId/invite`, `DELETE /api/groups/:groupId/invite` | Issue a reusable token valid for 24 hours or revoke it. Issuing a token replaces the previous one. |
 | `POST /api/groups/join` | Join a group with `{"token":"…"}`. |
 | `POST /api/groups/:groupId/tasks`, `PUT /api/groups/:groupId/tasks/:taskId` | Configure a task with `title`, `description`, `rewardMinutes`, and optional `minSteps` (1 to 100000, the target for step-count proof), `minMemberApprovals`, `cadence`, `enabled`, and `pendingAppPolicy`. |
-| `POST /api/groups/:groupId/proofs?type=screenshot\|video\|screen_recording`, `GET /api/groups/:groupId/proofs/:fileId` | Upload a proof file as a raw request body, then read it back as a member. See the proof files section below. |
+| `POST /api/groups/:groupId/proofs?type=…`, `GET /api/groups/:groupId/proofs/:fileId` | Upload a screenshot, video or screen recording as a raw request body, then read it back as a member. |
 | `POST /api/groups/:groupId/tasks/:taskId/submissions`, `GET /api/groups/:groupId/submissions` | Submit a proof or list recent group submissions. |
 | `POST /api/groups/:groupId/submissions/:submissionId/review`, `POST /api/groups/:groupId/submissions/:submissionId/approvals` | Retry a pending AI review or approve a specific proof with `{"attempt":2}`. |
 | `POST /api/groups/:groupId/rules`, `PUT /api/groups/:groupId/rules/:ruleId` | Configure group location and togetherness rules. |
@@ -110,11 +110,20 @@ The backend checks current session and group membership before delivery. A succe
 
 ### Mobile tasks and reviews
 
-For a development build, set `EXPO_PUBLIC_API_URL=http://10.0.2.2:8080` (Android emulator) and `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID=<Google web client ID>` in `application/.env.local`. Run `npm ci` and rebuild with `npx expo run:android` from `application/` for the file picker and video player. Keep Azure credentials exclusively in the backend.
+For a development build, set `EXPO_PUBLIC_API_URL=http://10.0.2.2:8080` (Android emulator) and `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID=<Google web client ID>` in `application/.env.local`. Run `npm ci` and rebuild with `npx expo run:android` from `application/` to include the native proof recorder, camera and video players. Keep Azure credentials exclusively in the backend.
 
-Open **Tasks** from Today or the tab bar. Add a solo task or select a group. Owners can configure a reward, optional step target and required approvals. Submit a file or enter a self-reported step count. Group members can inspect submitted proof before approving. Pull to refresh or retry a pending AI review. A rejected attempt needs fresh proof.
+Open **Tasks** from Today or the tab bar. Add a solo task or select a group. Owners can configure a reward, optional step target and required approvals. Select **Add proof** to record on Android, choose an existing file or enter a self-reported step count. Group members can inspect submitted proof before approving. Pull to refresh or retry a pending AI review. A rejected attempt needs fresh proof.
 
 `PUT /api/groups/solo` returns the caller's private task space ID, creating it once. It uses the same task and proof endpoints, has no invites and is excluded from group lists. `GET /api/groups/:groupId/submissions?view=tasks` returns the caller's current daily and one-time submissions plus pending reviews, including earlier days.
+
+### Recording proof on Android
+
+Rebuild the development client after installing dependencies. For an existing generated Android project, run `npx expo prebuild --platform android --no-clean` before rebuilding. Expo Go lacks the local proof recorder.
+
+- **Record video** captures up to ten minutes without sound. Longer clips are automatically shortened to 30 seconds on the phone.
+- **Record screen** requests Android consent each time. Choose one app where supported. Capture starts after three seconds and stops after ten minutes or when stopped in Prezent or the recording notification. The silent export targets 30 seconds. Both camera and screen recordings are recompressed on-device, capped at 4 MiB, and report the duration measured from the exported MP4.
+
+Review the local result before selecting **Submit proof**. Retake or discard removes the recorded draft. Existing files are sent unchanged. Group members can play submitted recordings. Camera and screen exports can include paired `originalDurationSeconds` and `speedMultiplier` query parameters. These are unverified and cannot establish time spent.
 
 ### Proof files and AI review
 

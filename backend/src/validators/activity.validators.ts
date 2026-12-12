@@ -1,10 +1,11 @@
 import { z } from "zod";
+import { mediaProofTypes } from "../types/social.js";
 import { appIdSchema, objectId, positionSchema, timestampSchema } from "./social.validators.js";
 
 const proofSchema = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("step_count"), stepCount: z.int().nonnegative() }),
   z.strictObject({
-    type: z.enum(["video", "screen_recording", "screenshot"]),
+    type: z.enum(mediaProofTypes),
     fileId: z.string().regex(/^[a-f0-9]{24}$/),
   }),
 ]);

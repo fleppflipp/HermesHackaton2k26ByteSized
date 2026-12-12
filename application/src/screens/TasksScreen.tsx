@@ -1,12 +1,24 @@
 import { useFocusEffect, useLocalSearchParams } from "expo-router";
-import { useVideoPlayer, VideoView, type VideoSource } from "expo-video";
 import { useCallback, useEffect, useState } from "react";
 import { Image, Text, View, type ImageSourcePropType } from "react-native";
 
-import { Action, Loading, LoadError, Panel, ScreenScroll, Section, useUiStyles } from "@/components/ui";
+import {
+  Action,
+  ActionFeedback,
+  Choice,
+  Loading,
+  LoadError,
+  Panel,
+  ScreenScroll,
+  Section,
+  useUiStyles,
+} from "@/components/ui";
 import { getGroups, request, source, userId } from "@/features/api";
-import { Choice, NewTask, ProofForm, useTaskAction } from "@/features/tasks/TaskForms";
+import { Movie } from "@/features/tasks/ProofPlayer";
+import { ProofForm } from "@/features/tasks/ProofForm";
+import { NewTask } from "@/features/tasks/TaskForms";
 import { loadTasks, loadScreenshot, review, type Submission } from "@/features/tasks/tasksApi";
+import { useAsyncAction } from "@/hooks/useAsyncAction";
 import { useScreenData } from "@/hooks/useScreenData";
 
 const pipiOk = require("../../assets/pipi-ok.png") as ImageSourcePropType;
@@ -17,18 +29,6 @@ function mascotFor(item?: Submission): ImageSourcePropType | undefined {
   if (item.aiStatus === "approved" || item.status === "approved") return pipiOk;
   if (item.aiStatus === "rejected" || item.status === "rejected") return pipiSad;
   return undefined;
-}
-
-function Movie({ media, ready, fail }: { media: VideoSource; ready: () => void; fail: (failed: boolean) => void }) {
-  const player = useVideoPlayer(media);
-  useEffect(() => {
-    const listener = player.addListener("statusChange", ({ status }) => {
-      if (status === "error") fail(true);
-    });
-    return () => listener.remove();
-  }, [player, fail]);
-  const ui = useUiStyles();
-  return <VideoView style={ui.proof} player={player} nativeControls onFirstFrameRender={ready} contentFit="contain" />;
 }
 
 function Verdict({
@@ -43,7 +43,7 @@ function Verdict({
   owner: boolean;
 }) {
   const ui = useUiStyles();
-  const { busy, feedback, run } = useTaskAction(refresh);
+  const { busy, error, run } = useAsyncAction(refresh);
   const [show, setShow] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [loaded, setLoaded] = useState(false);
@@ -145,7 +145,7 @@ function Verdict({
         ) : (
           <Movie fail={setFailed} media={media} ready={() => setLoaded(true)} />
         ))}
-      {feedback}
+      <ActionFeedback busy={busy} error={error} />
       {!busy && aiStatus === "pending" && (mine || owner) && (
         <Action
           label="Retry AI review"
@@ -189,24 +189,25 @@ function TaskList({ id, select, submissionId }: { id?: string; select: (id?: str
         <Loading label="Loading tasks…" />
       </ScreenScroll>
     );
-  if (state.status === "error")
+  if (!state.data)
     return (
       <ScreenScroll>
         <LoadError message="Could not load tasks." retry={refresh} />
         {id && <Action label="Back to solo" onPress={() => select()} />}
       </ScreenScroll>
     );
-  const { groups, path, tasks, submissions, members, role } = state.data;
+  const { groups, path, tasks, submissions, members, role, selected } = state.data;
   const owner = role === "owner";
   const today = new Date().toISOString().slice(0, 10);
   const current = submissions.filter(
     (s) => s.userId === userId && (s.occurrenceKey === "once" || s.occurrenceKey === today),
   );
   const active = tasks.filter((t) => t.enabled);
+  const selectedId = selected && "item" in selected ? selected.item._id : undefined;
   const inbox = submissions.filter(
     (s) =>
       s.status === "pending" &&
-      s._id !== (state.data.selected && "item" in state.data.selected ? state.data.selected.item._id : undefined) &&
+      s._id !== selectedId &&
       (s.userId === userId
         ? !current.includes(s) || !active.some((t) => t._id === s.taskId)
         : s.aiStatus === "pending"
@@ -216,6 +217,9 @@ function TaskList({ id, select, submissionId }: { id?: string; select: (id?: str
   const done = current.filter((s) => s.status === "approved");
   return (
     <ScreenScroll refreshing={refreshing} onRefresh={refresh}>
+      {state.status === "error" && (
+        <LoadError message="Could not refresh tasks. Showing the last loaded data." retry={refresh} />
+      )}
       {groups.length > 0 && (
         <View style={ui.choices}>
           <Choice label="Solo" selected={!id} onPress={() => select()} />
@@ -224,14 +228,14 @@ function TaskList({ id, select, submissionId }: { id?: string; select: (id?: str
           ))}
         </View>
       )}
-      {state.data.selected && (
+      {selected && (
         <Section title="Selected submission">
-          {"error" in state.data.selected ? (
+          {"error" in selected ? (
             <LoadError message="Could not open this submission. It may no longer be available." retry={refresh} />
           ) : (
-            state.data.selected.item &&
+            selected.item &&
             (() => {
-              const item = state.data.selected.item;
+              const item = selected.item;
               const task = active.find((t) => t._id === item.taskId);
               const canRetry =
                 item.userId === userId &&

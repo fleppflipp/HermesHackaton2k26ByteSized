@@ -36,7 +36,7 @@ export async function requireMembership(groupId: Types.ObjectId, userId: Types.O
   return { group, member };
 }
 
-async function requireOwner(groupId: Types.ObjectId, userId: Types.ObjectId) {
+export async function requireOwner(groupId: Types.ObjectId, userId: Types.ObjectId) {
   const { group, member } = await requireMembership(groupId, userId);
   if (member.role !== "owner") throw new AppError(403, "Group ownership is required", "GROUP_OWNER_REQUIRED");
   return group;
@@ -147,8 +147,8 @@ export async function getGroupAvatar(groupId: Types.ObjectId, userId: Types.Obje
   return group.avatar;
 }
 
-function checkApprovalThreshold(group: Group, minMemberApprovals: number) {
-  if (minMemberApprovals >= group.members.length) {
+export function checkApprovalThreshold(memberCount: number, minMemberApprovals: number) {
+  if (minMemberApprovals >= memberCount) {
     throw new AppError(
       400,
       "There are not enough other group members to approve this task",
@@ -159,7 +159,7 @@ function checkApprovalThreshold(group: Group, minMemberApprovals: number) {
 
 export async function createTask(groupId: Types.ObjectId, userId: Types.ObjectId, data: Omit<GroupTask, "_id">) {
   const group = await requireOwner(groupId, userId);
-  checkApprovalThreshold(group, data.minMemberApprovals);
+  checkApprovalThreshold(group.members.length, data.minMemberApprovals);
   const task = { ...data, _id: new Types.ObjectId() };
   const result = await GroupModel.updateOne(
     { _id: groupId, [`tasks.${MAX_GROUP_TASKS - 1}`]: { $exists: false } },
@@ -180,7 +180,7 @@ export async function updateTask(
   if (existing.cadence !== data.cadence) {
     throw new AppError(409, "Task cadence is set at creation", "TASK_CADENCE_CONFLICT");
   }
-  checkApprovalThreshold(group, data.minMemberApprovals);
+  checkApprovalThreshold(group.members.length, data.minMemberApprovals);
   const task = { ...data, _id: taskId };
   await GroupModel.updateOne(
     { _id: groupId, "tasks._id": taskId },

@@ -11,12 +11,14 @@
       "supportsTablet": true
     },
     "android": {
+      "blockedPermissions": ["android.permission.RECORD_AUDIO"],
       "adaptiveIcon": {
         "backgroundColor": "#add1b8",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
+      "permissions": ["android.permission.RECEIVE_BOOT_COMPLETED"],
       "package": "com.fuufs.hermeshackaton"
     },
     "web": {
@@ -33,6 +35,22 @@
         "react-native-nitro-google-signin",
         {
           "iosUrlScheme": "com.googleusercontent.apps.454590376930-placeholder"
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "recordAudioAndroid": false,
+          "barcodeScannerEnabled": false
+        }
+      ],
+      "expo-asset",
+      [
+        "expo-location",
+        {
+          "locationAlwaysAndWhenInUsePermission": "Your group's location rules are checked in the background, even when the app is closed.",
+          "isAndroidBackgroundLocationEnabled": true,
+          "isAndroidForegroundServiceEnabled": true
         }
       ]
     ],

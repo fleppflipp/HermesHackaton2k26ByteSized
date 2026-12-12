@@ -24,6 +24,7 @@ The root `README.md` defines Prezent's digital wellbeing product scope. The Expr
 - Keep personal tasks and rules scoped to the user's account in solo mode. Keep group rules, reviews, and statistics scoped to members of the relevant group. Apply location rules only to the members selected for that rule. Evaluate togetherness rules within the group when members are in the same place.
 - Preserve each rule's configured behavior. Blocking is enforced by the mobile application. Logging rules record qualifying usage for group statistics. Apply these rules within the affected account or group.
 - Treat spendable screen time as a server-owned balance per member and scope. Solo uses a private task space. Final task approval credits the balance, and eligible app usage debits it. A balance can be negative and carries across days. Keep it separate from the device's daily usage and the group's date-filtered statistics.
+- The helper assistant (`/api/assistant`) acts only as the signed-in user through the existing services. Reads run immediately. Writes are proposed and run only after the user confirms. It uses its own deployment env var (`AZURE_OPENAI_AGENT_DEPLOYMENT`), separate from the proof reviewer.
 - The mobile balance MVP syncs measured usage when Today or Balance loads or resumes in Prezent. It applies the latest server decision on subsequent app opens. In-session cutoff while another app stays open is outside the current MVP.
 
 ## Agent setup (run once after pulling)

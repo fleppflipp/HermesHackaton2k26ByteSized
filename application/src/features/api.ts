@@ -9,7 +9,14 @@ export function setApiSession(session: Session | null) {
   userId = session?.user.id;
 }
 
-export type Group = { id: string; name: string };
+export type Group = {
+  id: string;
+  name: string;
+  description: string;
+  memberCount: number;
+  role: "owner" | "member";
+  createdAt: string;
+};
 
 export function source(path: string) {
   if (!apiUrl || !token) throw new Error("Missing API session");
@@ -20,6 +27,16 @@ export async function request<T>(path: string, options: RequestInit = {}) {
   const { uri, headers } = source(path);
   const response = await fetch(uri, { ...options, headers: { ...headers, ...options.headers } });
   return result<T>(response);
+}
+
+export function sendJson<T>(path: string, method: "POST" | "PUT" | "DELETE", body?: unknown) {
+  return request<T>(path, {
+    method,
+    ...(body !== undefined && {
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }),
+  });
 }
 
 export async function result<T>(response: Response): Promise<T> {

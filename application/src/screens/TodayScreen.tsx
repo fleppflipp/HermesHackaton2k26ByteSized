@@ -5,8 +5,9 @@ import { Alert, AppState, Platform } from "react-native";
 import { Action, ScreenScroll } from "@/components/ui";
 import { BalanceView } from "@/features/balance/BalanceView";
 import { syncBalances } from "@/features/balance/sync";
-import { pushConfigured, registerPush, sendTestNotification } from "@/features/notifications/notifications";
 import { userId } from "@/features/api";
+import { pushConfigured, registerPush, sendTestNotification } from "@/features/notifications/notifications";
+import { StreakView } from "@/features/streak/StreakView";
 import { DeviceUsage, useDeviceUsage } from "@/features/usage/DeviceUsage";
 
 export function TodayScreen() {
@@ -41,6 +42,7 @@ export function TodayScreen() {
         <Action secondary label="Send test notification" onPress={() => void sendTestNotification()} />
       )}
       <BalanceView />
+      <StreakView />
       <DeviceUsage usage={usage} />
     </ScreenScroll>
   );

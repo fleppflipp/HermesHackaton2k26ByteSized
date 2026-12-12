@@ -8,7 +8,7 @@
   max-width: var(--content-max);
   align-self: center;
   padding: var(--space-4);
-  padding-bottom: var(--space-6);
+  padding-bottom: var(--search-clearance);
   gap: var(--space-5);
 }
 
@@ -111,6 +111,27 @@
   color: var(--text);
 }
 
+.buttonSecondary {
+  background-color: var(--background);
+  border-width: var(--stroke);
+  border-color: var(--divider);
+}
+
+.buttonLabelSecondary {
+  color: var(--text);
+}
+
+.buttonDanger {
+  background-color: var(--error);
+}
+
+.tokenBox {
+  padding: var(--space-3);
+  border-width: var(--stroke);
+  border-color: var(--divider);
+  border-radius: var(--radius-control);
+  background-color: var(--background);
+}
 .pressed {
   opacity: var(--pressed-opacity);
 }

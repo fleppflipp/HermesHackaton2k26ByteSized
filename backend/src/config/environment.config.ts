@@ -13,6 +13,7 @@ const environmentSchema = z
     AZURE_OPENAI_ENDPOINT: z.url({ protocol: /^https$/ }).optional(),
     AZURE_OPENAI_API_KEY: z.string().min(1).optional(),
     AZURE_OPENAI_DEPLOYMENT: z.string().min(1).optional(),
+    AZURE_OPENAI_AGENT_DEPLOYMENT: z.string().min(1).optional(),
     GOOGLE_WEB_CLIENT_ID: z
       .string()
       .trim()
