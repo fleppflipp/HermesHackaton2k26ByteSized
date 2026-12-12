@@ -2,7 +2,8 @@ import * as Location from "expo-location";
 import * as TaskManager from "expo-task-manager";
 
 import { getUserId } from "@/api/client";
-import { syncOnce, type Position } from "./ruleSync";
+import type { Position } from "@/hooks/useLocation";
+import { syncOnce } from "./ruleSync";
 
 const taskName = "rule-sync-location";
 

@@ -1,10 +1,9 @@
 import * as SecureStore from "expo-secure-store";
 
 import { api, ApiError } from "@/api/client";
+import type { Position } from "@/hooks/useLocation";
 import { setRuleBlockedApps } from "../../modules/app-blocker";
 import appUsage from "../../modules/app-usage";
-
-export type Position = { latitude: number; longitude: number };
 
 const blockedByGroupKey = "ruleBlockedByGroup";
 const lastUsageSyncKey = "lastUsageSyncMs";

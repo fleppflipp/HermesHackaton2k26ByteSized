@@ -1,10 +1,12 @@
 import { Tabs } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { SymbolView, type SymbolViewProps } from "expo-symbols";
-import { Text, View } from "react-native";
+import { useEffect } from "react";
+import { AppState, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import modules from "@/components/navigation.module.css";
+import { startBackgroundSync, syncNow } from "@/sync/backgroundLocation";
 import { useTheme } from "@/theme/useTheme";
 
 const destinations = [
@@ -32,6 +34,17 @@ const destinations = [
 export default function RootLayout() {
   const theme = useTheme();
   const styles = modules[theme];
+
+  // Starts the background rule sync and re-syncs whenever the app comes back to the foreground.
+  useEffect(() => {
+    void startBackgroundSync()
+      .then(syncNow)
+      .catch((error: unknown) => console.warn("Background sync setup failed", error));
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state === "active") void syncNow();
+    });
+    return () => subscription.remove();
+  }, []);
 
   return (
     <>
