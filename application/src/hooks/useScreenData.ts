@@ -2,7 +2,7 @@ import { useFocusEffect } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import { AppState } from "react-native";
 
-type LoadState<T> = { status: "loading" } | { status: "ready"; data: T } | { status: "error" };
+type LoadState<T> = { status: "loading" } | { status: "ready"; data: T } | { status: "error"; data?: T };
 
 export function useScreenData<T>(load: (signal: AbortSignal) => Promise<T>) {
   const [state, setState] = useState<LoadState<T>>({ status: "loading" });
@@ -29,7 +29,10 @@ export function useScreenData<T>(load: (signal: AbortSignal) => Promise<T>) {
             },
             () => {
               if (!signal.aborted) {
-                setState({ status: "error" });
+                setState((previous) => ({
+                  status: "error",
+                  data: previous.status === "loading" ? undefined : previous.data,
+                }));
               }
             },
           )
