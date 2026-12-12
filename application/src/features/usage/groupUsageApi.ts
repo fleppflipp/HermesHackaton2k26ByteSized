@@ -1,4 +1,6 @@
-import { request, userId } from "../api";
+import type { Position } from "@/hooks/useLocation";
+
+import { request, source, userId } from "../api";
 
 type GroupDetails = {
   members: { userId: string; profile?: { displayName: string } }[];
@@ -52,4 +54,35 @@ export async function getTodayGroupUsage(groupId: string, signal: AbortSignal) {
       seconds: entry.durationSeconds,
     })),
   };
+}
+
+type SharedLocation = { userId: string; displayName: string; position: Position; updatedAt: string };
+
+export async function getGroupLocations(groupId: string, signal: AbortSignal) {
+  const locations = await request<SharedLocation[]>(`/groups/${encodeURIComponent(groupId)}/locations`, { signal });
+  return locations.map(({ userId: id, displayName, position, updatedAt }) => ({
+    id,
+    name: id === userId ? "You" : displayName,
+    self: id === userId,
+    position,
+    updatedAt: new Date(updatedAt),
+  }));
+}
+
+async function updateMyLocation(groupId: string, init: RequestInit) {
+  const { uri, headers } = source(`/groups/${encodeURIComponent(groupId)}/locations/me`);
+  const response = await fetch(uri, { ...init, headers: { ...headers, ...init.headers } });
+  if (!response.ok) throw new Error("Could not update your location.");
+}
+
+export function shareLocation(groupId: string, position: Position) {
+  return updateMyLocation(groupId, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ position }),
+  });
+}
+
+export function stopSharingLocation(groupId: string) {
+  return updateMyLocation(groupId, { method: "DELETE" });
 }
