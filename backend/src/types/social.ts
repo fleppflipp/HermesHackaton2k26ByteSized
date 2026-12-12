@@ -49,11 +49,10 @@ export interface Position {
   longitude: number;
 }
 
-export interface LocationRuleConfig {
-  position: Position;
-  radiusMeters: number;
-  userIds: Types.ObjectId[];
-}
+export type LocationRuleConfig = { userIds: Types.ObjectId[] } & (
+  | { bounds: { southWest: Position; northEast: Position }; position?: never; radiusMeters?: never }
+  | { position: Position; radiusMeters: number; bounds?: never }
+);
 
 export interface TogethernessRuleConfig {
   minMembers: number;

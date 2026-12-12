@@ -47,11 +47,23 @@ export const groupRuleSchema = z.discriminatedUnion("type", [
     ...ruleFields,
     type: z.literal("location"),
     effect: ruleEffect,
-    config: z.strictObject({
-      position: positionSchema,
-      radiusMeters,
-      userIds: z.array(objectId).min(1).max(MAX_GROUP_MEMBERS),
-    }),
+    config: z.union([
+      z.strictObject({
+        bounds: z
+          .strictObject({ southWest: positionSchema, northEast: positionSchema })
+          .refine(
+            ({ southWest, northEast }) =>
+              southWest.latitude < northEast.latitude && southWest.longitude < northEast.longitude,
+            "Choose a rectangle with positive width and height that does not cross the date line",
+          ),
+        userIds: z.array(objectId).min(1).max(MAX_GROUP_MEMBERS),
+      }),
+      z.strictObject({
+        position: positionSchema,
+        radiusMeters,
+        userIds: z.array(objectId).min(1).max(MAX_GROUP_MEMBERS),
+      }),
+    ]),
   }),
   z.strictObject({
     ...ruleFields,

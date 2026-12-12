@@ -1,0 +1,54 @@
+.field {
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.trigger {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch-size);
+  border-width: var(--stroke);
+  border-color: var(--input-border);
+  border-radius: var(--radius-control);
+  background-color: var(--background);
+  padding-horizontal: var(--space-3);
+}
+
+.summary {
+  flex: 1;
+}
+
+.dropdown {
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border-width: var(--stroke);
+  border-color: var(--divider);
+  border-radius: var(--radius-control);
+  background-color: var(--background);
+}
+
+.options {
+  max-height: var(--picker-max-height);
+}
+
+.option {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch-size);
+  padding-horizontal: var(--space-3);
+  border-radius: var(--radius-control);
+}
+
+.selected {
+  background-color: var(--active);
+}
+
+.disabled {
+  opacity: var(--pressed-opacity);
+}
+
+.empty {
+  padding: var(--space-3);
+}

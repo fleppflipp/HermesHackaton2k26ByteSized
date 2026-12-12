@@ -1,13 +1,15 @@
 import { useEffect, useState } from "react";
 import { Switch, Text, View } from "react-native";
 
-import { LocationMap } from "@/components/LocationMap";
-import { LoadError, Loading, Panel, ScreenScroll, Section, useUiStyles } from "@/components/ui";
+import { Choice, LoadError, Loading, Panel, PermissionCard, ScreenScroll, Section, useUiStyles } from "@/components/ui";
 import { getGroups } from "@/features/api";
+import { LocationRules } from "@/features/groups/LocationRules";
 import { getGroupLocations, shareLocation, stopSharingLocation } from "@/features/usage/groupUsageApi";
 import { useLocation } from "@/hooks/useLocation";
 import { useScreenData } from "@/hooks/useScreenData";
 import { useTheme } from "@/theme/useTheme";
+import { syncOnce } from "@/sync/ruleSync";
+import { isAccessibilityServiceEnabled, openAccessibilitySettings } from "../../modules/app-blocker";
 
 import modules from "./LocationsScreen.module.css";
 
@@ -24,10 +26,21 @@ export function LocationsScreen() {
   const styles = modules[useTheme()];
   const [sharing, setSharing] = useState(true);
   const [syncFailed, setSyncFailed] = useState(false);
+  const [selectedGroupId, setSelectedGroupId] = useState<string>();
   const { position, error } = useLocation(sharing);
   const { state, refresh, refreshing } = useScreenData(loadGroupLocations);
-  const groupIds = state.status === "ready" ? state.data.map(({ group }) => group.id) : [];
+  const { state: accessibility } = useScreenData(isAccessibilityServiceEnabled);
+  const groups = state.status === "loading" ? [] : (state.data ?? []);
+  const selected = groups.find(({ group }) => group.id === selectedGroupId) ?? groups[0];
+  const groupIds = groups.map(({ group }) => group.id);
   const groupKey = groupIds.join(",");
+
+  useEffect(() => {
+    if (!position) return;
+    void syncOnce(position);
+    const timer = setInterval(() => void syncOnce(position), syncIntervalMs);
+    return () => clearInterval(timer);
+  }, [position]);
 
   useEffect(() => {
     const timer = setInterval(refresh, syncIntervalMs);
@@ -61,6 +74,14 @@ export function LocationsScreen() {
 
   return (
     <ScreenScroll refreshing={refreshing} onRefresh={refresh}>
+      {accessibility.status === "ready" && !accessibility.data && (
+        <PermissionCard
+          title="Enable app blocking"
+          description="Allow Prezent App Blocker in Android Accessibility so location rules can block apps."
+          actionLabel="Open Accessibility settings"
+          openSettings={openAccessibilitySettings}
+        />
+      )}
       <Panel>
         <View style={styles.controlRow}>
           <View style={ui.rowCopy}>
@@ -98,24 +119,37 @@ export function LocationsScreen() {
       {state.status === "loading" && <Loading label="Loading group locations…" />}
       {state.status === "error" && <LoadError message="Could not load group locations." retry={refresh} />}
       {state.status === "ready" && state.data.length === 0 && <Text style={ui.meta}>You have no groups yet.</Text>}
-      {state.status === "ready" &&
-        state.data.map(({ group, members }) => (
-          <Section key={group.id} title={group.name}>
-            {members.length === 0 ? (
-              <Text style={ui.meta}>No one is sharing their location.</Text>
-            ) : (
-              <LocationMap markers={members.map(({ name, position, self }) => ({ label: name, position, self }))} />
-            )}
-            {members.map(({ id, name, updatedAt }) => (
-              <View key={id} style={ui.row}>
-                <Text style={ui.label}>{name}</Text>
-                <Text style={ui.meta}>
-                  Updated {updatedAt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
-                </Text>
-              </View>
-            ))}
-          </Section>
-        ))}
+      {groups.length > 0 && (
+        <Section title="Select a group">
+          {groups.map(({ group }) => (
+            <Choice
+              key={group.id}
+              label={group.name}
+              selected={group.id === selected?.group.id}
+              onPress={() => setSelectedGroupId(group.id)}
+            />
+          ))}
+        </Section>
+      )}
+      {selected && (
+        <Section title={selected.group.name}>
+          <LocationRules
+            key={selected.group.id}
+            groupId={selected.group.id}
+            position={position}
+            markers={selected.members.map(({ name, position, self }) => ({ label: name, position, self }))}
+          />
+          {selected.members.length === 0 && <Text style={ui.meta}>No one is sharing their location.</Text>}
+          {selected.members.map(({ id, name, updatedAt }) => (
+            <View key={id} style={ui.row}>
+              <Text style={ui.label}>{name}</Text>
+              <Text style={ui.meta}>
+                Updated {updatedAt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+              </Text>
+            </View>
+          ))}
+        </Section>
+      )}
     </ScreenScroll>
   );
 }

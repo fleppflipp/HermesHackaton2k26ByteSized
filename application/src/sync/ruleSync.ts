@@ -2,11 +2,12 @@ import * as SecureStore from "expo-secure-store";
 
 import { apiRequest, ApiError } from "@/api/client";
 import { getSessionToken } from "@/auth";
+import { syncBalances } from "@/features/balance/sync";
 import type { Position } from "@/hooks/useLocation";
-import { setRuleBlockedApps } from "../../modules/app-blocker";
+import { setRuleBlockedApps, setLocationZones, type LocationZone } from "../../modules/app-blocker";
 import appUsage from "../../modules/app-usage";
 
-type GroupPolicy = { id: string; balanceAppIds: Set<string> };
+type GroupPolicy = { id: string; name: string; rules: { _id: string; name: string }[]; balanceAppIds: Set<string> };
 
 const blockedByGroupKey = "ruleBlockedByGroup";
 const lastUsageSyncKey = "lastUsageSyncMs";
@@ -26,6 +27,7 @@ export async function syncOnce(position: Position | undefined) {
     const token = await getSessionToken();
     if (!token) return;
     const groups = await loadGroups(token);
+    await syncBalances().catch(() => console.warn("Balance sync failed; retaining the last server budgets"));
     await syncBlocks(token, groups, position);
     await uploadUsage(token, groups, position);
   } catch (error) {
@@ -42,41 +44,81 @@ async function loadGroups(token: string): Promise<GroupPolicy[]> {
   ]);
   return Promise.all(
     [solo, ...groups].map(async ({ id }) => {
-      const { balancePolicy } = await apiRequest<{ balancePolicy: { enabled: boolean; appIds: string[] } | null }>(
-        `/api/groups/${id}`,
-        { token },
-      );
-      return { id, balanceAppIds: new Set(balancePolicy?.enabled ? balancePolicy.appIds : []) };
+      const { balancePolicy, name, rules } = await apiRequest<{
+        name: string;
+        rules: { _id: string; name: string }[];
+        balancePolicy: { enabled: boolean; appIds: string[] } | null;
+      }>(`/api/groups/${id}`, { token });
+      return { id, name, rules, balanceAppIds: new Set(balancePolicy?.enabled ? balancePolicy.appIds : []) };
     }),
   );
 }
 
 async function syncBlocks(token: string, groups: GroupPolicy[], position: Position | undefined) {
-  const previous = JSON.parse((await SecureStore.getItemAsync(blockedByGroupKey)) ?? "{}") as Record<string, string[]>;
+  const key = `${blockedByGroupKey}.${groups[0].id}`;
+  const zoneKey = `locationZones.${groups[0].id}`;
+  const previous = JSON.parse((await SecureStore.getItemAsync(key)) ?? "{}") as Record<string, string[]>;
+  const previousZones = JSON.parse((await SecureStore.getItemAsync(zoneKey)) ?? "{}") as Record<string, LocationZone[]>;
   const results = await Promise.allSettled(
     groups.map(({ id }) =>
-      apiRequest<{ blockedAppIds: string[] }>(`/api/groups/${id}/rules/evaluate`, {
-        method: "POST",
-        body: position ? { position } : {},
-        token,
-      }),
+      apiRequest<{ decisions: { source: string; sourceId: string; effect: string; appId: string }[] }>(
+        `/api/groups/${id}/rules/evaluate`,
+        {
+          method: "POST",
+          body: position ? { position } : {},
+          token,
+        },
+      ),
     ),
   );
   // A failed request keeps that group's last answer so a network blip does not unblock apps.
   const blockedByGroup = Object.fromEntries(
     groups.map(({ id }, index) => {
       const result = results[index];
-      return [id, result.status === "fulfilled" ? result.value.blockedAppIds : (previous[id] ?? [])];
+      return [
+        id,
+        result.status === "fulfilled"
+          ? [
+              ...result.value.decisions
+                .filter((decision) => decision.source !== "balance" && decision.effect === "block")
+                .map((decision) => decision.appId),
+              ...(!position ? (previousZones[id] ?? []).flatMap((zone) => zone.appIds) : []),
+            ]
+          : (previous[id] ?? []),
+      ];
     }),
   );
-  await SecureStore.setItemAsync(blockedByGroupKey, JSON.stringify(blockedByGroup));
+  const zonesByGroup = Object.fromEntries(
+    groups.map((group, index) => {
+      const result = results[index];
+      if (result.status === "rejected") return [group.id, previousZones[group.id] ?? []];
+      if (!position) return [group.id, previousZones[group.id] ?? []];
+      const zones = new Map<string, LocationZone>();
+      for (const decision of result.value.decisions) {
+        if (decision.source !== "location" || decision.effect !== "block") continue;
+        const zone = zones.get(decision.sourceId) ?? {
+          key: `${group.id}:${decision.sourceId}`,
+          name: `${group.name} · ${group.rules.find((rule) => rule._id === decision.sourceId)?.name ?? "Location rule"}`,
+          appIds: [],
+        };
+        zone.appIds.push(decision.appId);
+        zones.set(decision.sourceId, zone);
+      }
+      return [group.id, [...zones.values()]];
+    }),
+  );
+  if ((await getSessionToken()) !== token) return;
+  await SecureStore.setItemAsync(key, JSON.stringify(blockedByGroup));
+  await SecureStore.setItemAsync(zoneKey, JSON.stringify(zonesByGroup));
   await setRuleBlockedApps([...new Set(Object.values(blockedByGroup).flat())]);
+  await setLocationZones(Object.values(zonesByGroup).flat());
 }
 
 async function uploadUsage(token: string, groups: GroupPolicy[], position: Position | undefined) {
   if (!appUsage || !(await appUsage.hasPermission())) return;
   const now = Date.now();
-  const since = Number(await SecureStore.getItemAsync(lastUsageSyncKey)) || now - firstSyncLookbackMs;
+  const key = `${lastUsageSyncKey}.${groups[0].id}`;
+  const since = Number(await SecureStore.getItemAsync(key)) || now - firstSyncLookbackMs;
   const sessions = await appUsage.getUsageSessions(since);
 
   const posts = groups.flatMap(({ id, balanceAppIds }) =>
@@ -105,5 +147,5 @@ async function uploadUsage(token: string, groups: GroupPolicy[], position: Posit
   );
   // Only move the window forward when everything was stored; the backend dedupes retries by eventId.
   await Promise.all(posts);
-  await SecureStore.setItemAsync(lastUsageSyncKey, String(now));
+  await SecureStore.setItemAsync(key, String(now));
 }

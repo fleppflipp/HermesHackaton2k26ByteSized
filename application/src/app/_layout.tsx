@@ -11,8 +11,9 @@ import modules from "@/components/navigation.module.css";
 import { Action, useUiStyles } from "@/components/ui";
 import { setApiSession } from "@/features/api";
 import { SignInScreen } from "@/screens/SignInScreen";
-import { startBackgroundSync, syncNow } from "@/sync/backgroundLocation";
+import { startBackgroundSync, stopBackgroundSync, syncNow } from "@/sync/backgroundLocation";
 import { useTheme } from "@/theme/useTheme";
+import { requestRuleNotifications } from "../../modules/app-blocker";
 
 const destinations = [
   {
@@ -97,13 +98,17 @@ export default function RootLayout() {
   const signedIn = session !== null;
   useEffect(() => {
     if (!signedIn) return;
-    void startBackgroundSync()
-      .then(syncNow)
-      .catch((error: unknown) => console.warn("Background sync setup failed", error));
+    void requestRuleNotifications()
+      .then(startBackgroundSync)
+      .catch((error: unknown) => console.warn("Background sync setup failed", error))
+      .then(syncNow);
     const subscription = AppState.addEventListener("change", (state) => {
       if (state === "active") void syncNow();
     });
-    return () => subscription.remove();
+    return () => {
+      subscription.remove();
+      void stopBackgroundSync().catch(() => console.warn("Could not stop background rule sync"));
+    };
   }, [signedIn]);
 
   async function handleSignIn() {

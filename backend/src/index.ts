@@ -16,6 +16,8 @@ import { createAssistant } from "./services/assistant.service.js";
 import { AssistantActionModel } from "./models/assistantAction.model.js";
 
 let logger = pino();
+let startupStage = "configuration";
+let listenPort: number | undefined;
 
 try {
   const environment = readEnvironment();
@@ -41,8 +43,11 @@ try {
     trustProxyIp: environment.NODE_ENV === "production" ? environment.TRUST_PROXY_IP : undefined,
   });
   const { HOST: host, PORT: port, MONGO_URI: mongoUri } = environment;
+  listenPort = port;
 
+  startupStage = "database connection";
   await connectDatabase(mongoUri);
+  startupStage = "database indexes";
   await Promise.all([
     UserModel.init(),
     GroupModel.init(),
@@ -52,6 +57,7 @@ try {
     AuthNonceModel.init(),
     AssistantActionModel.init(),
   ]);
+  startupStage = "HTTP listener";
   await new Promise<void>((resolve, reject) => {
     app.listen(port, host, (error?: Error) => {
       if (error) {
@@ -64,9 +70,15 @@ try {
   });
 
   logger.info({ host, port }, "Backend listening");
-} catch {
+} catch (error) {
   process.exitCode = 1;
-  logger.error("Backend startup failed");
+  const code = error instanceof Error && "code" in error ? error.code : undefined;
+  logger.error(
+    { stage: startupStage, errorName: error instanceof Error ? error.name : "UnknownError", code },
+    code === "EADDRINUSE"
+      ? `Backend startup failed: port ${listenPort} is already in use. Stop the previous backend before starting another instance.`
+      : "Backend startup failed",
+  );
   try {
     await disconnectDatabase();
   } catch {

@@ -51,7 +51,11 @@ const positionSchema = new Schema<Position>(
 const ruleConfigSchema = new Schema(
   {
     position: positionSchema,
-    radiusMeters: { type: Number, required: true },
+    radiusMeters: Number,
+    bounds: {
+      type: new Schema({ southWest: positionSchema, northEast: positionSchema }, { _id: false }),
+      default: undefined,
+    },
     userIds: { type: [Schema.Types.ObjectId], default: undefined },
     minMembers: Number,
   },

@@ -62,6 +62,14 @@ class AppBlockerModule : Module() {
       BlockerStore.setBalancePackages(context, packages)
     }
 
+    AsyncFunction("setBalanceBudgets") { payload: String ->
+      BlockerStore.setBalanceBudgets(context, payload)
+    }
+
+    AsyncFunction("setLocationZones") { payload: String ->
+      RuleNotifications.updateZones(context, payload)
+    }
+
     AsyncFunction("prepareBalanceUsage") { scope: String, appIds: List<String> ->
       val usage = DeviceUsage(context)
       if (usage.hasAccess()) usage.prepareBalanceUsage(scope, appIds) else null
