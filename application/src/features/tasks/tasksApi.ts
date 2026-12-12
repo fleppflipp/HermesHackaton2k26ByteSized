@@ -2,7 +2,7 @@ import { getDocumentAsync } from "expo-document-picker";
 import { File } from "expo-file-system";
 import { fetch as upload } from "expo/fetch";
 
-import { request, result, source } from "../api";
+import { request, result, sendJson, source } from "../api";
 
 export type Criteria = {
   title: string;
@@ -45,25 +45,18 @@ export async function loadTasks(id: string | undefined, signal: AbortSignal) {
   return { ...details, path, submissions };
 }
 
-function post<T>(path: string, body: unknown) {
-  return request<T>(path, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
-}
-
 export function createTask(path: string, task: Criteria & { cadence: Task["cadence"] }) {
-  return post<Task>(path + "/tasks", task);
+  return sendJson<Task>(path + "/tasks", "POST", task);
 }
 
 export function submit(path: string, taskId: string, proof: Proof) {
-  return post<Submission>(path + "/tasks/" + taskId + "/submissions", { proof });
+  return sendJson<Submission>(path + "/tasks/" + taskId + "/submissions", "POST", { proof });
 }
 
 export function review(path: string, submission: Submission, action: "review" | "approvals") {
-  return post<Submission>(
+  return sendJson<Submission>(
     path + "/submissions/" + submission._id + "/" + action,
+    "POST",
     action === "review" ? {} : { attempt: submission.attempt },
   );
 }

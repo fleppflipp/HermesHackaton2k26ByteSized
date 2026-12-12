@@ -1,9 +1,19 @@
 import { router } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { Image, Text, TextInput, View, type ImageSourcePropType } from "react-native";
-import { Action, Loading, LoadError, Panel, PermissionCard, Section, useUiStyles } from "@/components/ui";
+import {
+  Action,
+  ActionFeedback,
+  Choice,
+  Loading,
+  LoadError,
+  Panel,
+  PermissionCard,
+  Section,
+  useUiStyles,
+} from "@/components/ui";
 import { getGroups } from "@/features/api";
-import { Choice, useTaskAction } from "@/features/tasks/TaskForms";
+import { useAsyncAction } from "@/hooks/useAsyncAction";
 import { useScreenData } from "@/hooks/useScreenData";
 import { useTheme } from "@/theme/useTheme";
 import {
@@ -169,7 +179,7 @@ function PolicyEditor({ path, policy, refresh }: { path: string; policy: Policy 
   const [minutes, setMinutes] = useState(String(policy?.startingBalanceMinutes ?? 0));
   const [apps, setApps] = useState<InstalledApp[]>([]);
   const [choosingApps, setChoosingApps] = useState(false);
-  const { run, busy, feedback } = useTaskAction(refresh);
+  const { run, busy, error } = useAsyncAction(refresh);
   useEffect(() => {
     if (open) void getInstalledApps().then(setApps);
   }, [open]);
@@ -226,7 +236,7 @@ function PolicyEditor({ path, policy, refresh }: { path: string; policy: Policy 
               }
             />
           ))}
-        {feedback}
+        <ActionFeedback busy={busy} error={error} />
         {!busy && <Action label="Save settings" onPress={() => void run("Saving…", save)} />}
       </Panel>
     </Section>
