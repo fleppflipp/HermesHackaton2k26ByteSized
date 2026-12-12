@@ -1,0 +1,42 @@
+.screen {
+  flex: 1;
+  background-color: var(--background);
+}
+
+.preview {
+  flex: 1;
+  min-height: var(--proof-height);
+  overflow: hidden;
+  border-radius: var(--radius-card);
+  background-color: var(--summary);
+}
+
+.controls {
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.ring {
+  width: var(--tab-height);
+  height: var(--tab-height);
+  border-width: var(--stroke);
+  border-color: var(--error);
+  border-radius: var(--radius-round);
+  align-items: center;
+  justify-content: center;
+}
+
+.start {
+  width: var(--touch-size);
+  height: var(--touch-size);
+  background-color: var(--error);
+  border-radius: var(--radius-round);
+}
+
+.stop {
+  width: var(--space-6);
+  height: var(--space-6);
+  background-color: var(--error);
+  border-radius: var(--radius-track);
+}
+

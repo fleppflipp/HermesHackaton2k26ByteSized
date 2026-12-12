@@ -79,7 +79,8 @@ export interface Group {
   createdAt: Date;
 }
 
-export type MediaProofType = "video" | "screen_recording" | "screenshot";
+export const mediaProofTypes = ["video", "screen_recording", "screenshot"] as const;
+export type MediaProofType = (typeof mediaProofTypes)[number];
 export type AiConfidence = "low" | "medium" | "high";
 export type TaskProof = { type: "step_count"; stepCount: number } | { type: MediaProofType; fileId: string };
 export type MediaProof = Extract<TaskProof, { fileId: string }>;
@@ -148,7 +149,12 @@ export interface VideoFrame {
 
 export type ReviewMedia =
   | { type: "screenshot"; mimeType: string; data: Buffer }
-  | { type: "video" | "screen_recording"; durationSeconds: number; frames: VideoFrame[] };
+  | { type: "video" | "screen_recording"; durationSeconds: number; frames: VideoFrame[]; timelapse?: Timelapse };
+
+export interface Timelapse {
+  originalDurationSeconds: number;
+  speedMultiplier: number;
+}
 
 export type ProofReviewer = (
   task: TaskSubmission["taskSnapshot"],
@@ -163,6 +169,7 @@ export interface ProofFile {
   sizeBytes: number;
   sha256: string;
   durationSeconds?: number;
+  timelapse?: Timelapse;
   claimedAt?: Date;
   createdAt: Date;
 }

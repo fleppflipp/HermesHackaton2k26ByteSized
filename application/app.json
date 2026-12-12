@@ -11,6 +11,7 @@
       "supportsTablet": true
     },
     "android": {
+      "blockedPermissions": ["android.permission.RECORD_AUDIO"],
       "adaptiveIcon": {
         "backgroundColor": "#add1b8",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -33,7 +34,15 @@
         {
           "iosUrlScheme": "com.googleusercontent.apps.454590376930-placeholder"
         }
-      ]
+      ],
+      [
+        "expo-camera",
+        {
+          "recordAudioAndroid": false,
+          "barcodeScannerEnabled": false
+        }
+      ],
+      "expo-asset"
     ]
   }
 }

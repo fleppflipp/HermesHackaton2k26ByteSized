@@ -2,16 +2,7 @@ import { useState } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
 
 import { Action, Loading, Panel, useUiStyles } from "@/components/ui";
-import {
-  createTask,
-  pickMedia,
-  submit,
-  uploadMedia,
-  type Media,
-  type Proof,
-  type Selection,
-  type Task,
-} from "./tasksApi";
+import { createTask, type Task } from "./tasksApi";
 
 export function useTaskAction(refresh: () => void) {
   const [busy, setBusy] = useState("");
@@ -37,10 +28,10 @@ export function useTaskAction(refresh: () => void) {
       {error}
     </Text>
   ) : null;
-  return { busy, run, feedback };
+  return { busy, run, feedback, clearError: () => setError("") };
 }
 
-function Field({
+export function Field({
   label,
   value,
   change,
@@ -142,104 +133,5 @@ export function NewTask({ path, refresh, others }: { others: number } & FormProp
         </View>
       )}
     </Panel>
-  );
-}
-
-const media: Record<Media, string> = { screenshot: "Screenshot", video: "Video", screen_recording: "Screen recording" };
-
-export function ProofForm({
-  path,
-  task,
-  refresh,
-  solo,
-  rejected,
-}: FormProps & { task: Task; solo: boolean; rejected: boolean }) {
-  const ui = useUiStyles();
-  const [open, setOpen] = useState(false);
-  const [steps, setSteps] = useState("");
-  const [selection, setSelection] = useState<Selection>();
-  const [uploaded, setUploaded] = useState<Proof>();
-  const { busy, feedback, run } = useTaskAction(refresh);
-  const [pickError, setPickError] = useState("");
-  if (!open) return <Action label={rejected ? "Try again" : "Add proof"} onPress={() => setOpen(true)} />;
-  async function choose(type: Media) {
-    setPickError("");
-    try {
-      const file = await pickMedia(type);
-      if (file) {
-        setSelection(file);
-        setSteps("");
-        setUploaded(undefined);
-      }
-    } catch (e) {
-      setPickError(e instanceof Error ? e.message : "Could not open this file.");
-    }
-  }
-  async function send() {
-    if (selection) {
-      const proof = uploaded ?? (await uploadMedia(path, selection));
-      setUploaded(proof);
-      await submit(path, task._id, proof);
-    } else {
-      if (!steps || !task.minSteps) throw new Error("Select a file or enter your step count.");
-      await submit(path, task._id, { type: "step_count", stepCount: Number(steps) });
-    }
-    setOpen(false);
-    setSelection(undefined);
-    setSteps("");
-    setUploaded(undefined);
-  }
-  if (busy) return feedback;
-  return (
-    <>
-      <Text style={ui.meta}>
-        AI reviews images and video frames. {solo ? "Your proof is private." : "Group members can view your proof."}
-      </Text>
-      <View style={ui.choices}>
-        {(Object.keys(media) as Media[]).map((type) => (
-          <Choice
-            key={type}
-            label={media[type]}
-            selected={selection?.type === type}
-            onPress={() => void choose(type)}
-          />
-        ))}
-      </View>
-      <Text style={ui.meta}>PNG, JPEG or WebP up to 10 MB · MP4 or MOV up to 100 MB, 1–60 seconds</Text>
-      {selection && <Text style={ui.body}>{selection.asset.name}</Text>}
-      {pickError && <Text style={[ui.body, ui.error]}>{pickError}</Text>}
-      {task.minSteps !== undefined && (
-        <Field
-          label={"Or enter steps · Target " + task.minSteps}
-          numeric
-          value={steps}
-          change={(v) => {
-            setSteps(v);
-            setSelection(undefined);
-            setUploaded(undefined);
-          }}
-        />
-      )}
-      {feedback}
-      <View style={ui.choices}>
-        {(selection !== undefined || steps !== "") && (
-          <Action
-            label="Submit proof"
-            onPress={() => void run(selection ? "Uploading and reviewing…" : "Checking steps…", send)}
-          />
-        )}
-        <Action
-          secondary
-          label="Cancel"
-          onPress={() => {
-            setOpen(false);
-            setSelection(undefined);
-            setSteps("");
-            setUploaded(undefined);
-            setPickError("");
-          }}
-        />
-      </View>
-    </>
   );
 }

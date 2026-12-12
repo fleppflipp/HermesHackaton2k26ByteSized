@@ -337,7 +337,25 @@ describe("social HTTP API", () => {
     assert(Math.abs(shortFile.durationSeconds - 10) < 0.5);
     const served = await request(`${path}/proofs/${shortFile.fileId}`, { actor: owner.id });
     assert.deepEqual(served, shortData);
-    const mediumFile = await upload(path, owner.id, "screen_recording", mediumData, "video/mp4");
+    await upload(path, owner.id, "video&speedMultiplier=2", mediumData, "video/mp4", 400);
+    await upload(path, owner.id, "video&speedMultiplier=0&originalDurationSeconds=60", mediumData, "video/mp4", 400);
+    const invalid = await upload(
+      path,
+      owner.id,
+      "video&speedMultiplier=2&originalDurationSeconds=60",
+      mediumData,
+      "video/mp4",
+      422,
+    );
+    assert.equal(invalid.code, "INVALID_TIMELAPSE");
+    const mediumFile = await upload(
+      path,
+      owner.id,
+      "screen_recording&speedMultiplier=2.5&originalDurationSeconds=50",
+      mediumData,
+      "video/mp4",
+    );
+    assert.deepEqual(mediumFile.timelapse, { originalDurationSeconds: 50, speedMultiplier: 2.5 });
 
     const shortTask = await addTaskTo(path, owner.id);
     const mediumTask = await addTaskTo(path, owner.id);
@@ -358,6 +376,7 @@ describe("social HTTP API", () => {
     assert.equal(shortMedia.type, "video");
     assert.equal(shortMedia.frames.length, 3);
     assert.equal(mediumMedia.type, "screen_recording");
+    assert.deepEqual(mediumMedia.timelapse, mediumFile.timelapse);
     assert.equal(mediumMedia.frames.length, 5);
     assert(shortMedia.frames.every(({ jpeg }) => jpeg[0] === 0xff && jpeg[1] === 0xd8));
     assert.equal(shortMedia.frames[0].timestampSeconds, 0);
@@ -596,7 +615,7 @@ describe("Azure proof reviewer", () => {
         authorization: req.headers.authorization,
         body: JSON.parse(Buffer.concat(chunks).toString()),
       });
-      respond(res);
+      respond(res, req.url);
     });
     url = await listen(server);
   });
@@ -651,12 +670,18 @@ describe("Azure proof reviewer", () => {
     respond = reply({ status: "rejected", reason: "Nothing changes.", confidence: "low" });
     const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xd9]);
     const frames = [0, 5, 10].map((timestampSeconds) => ({ timestampSeconds, jpeg }));
-    const verdict = await reviewer()(task, { type: "video", durationSeconds: 10.2, frames });
+    const verdict = await reviewer()(task, {
+      type: "video",
+      durationSeconds: 10.2,
+      frames,
+      timelapse: { originalDurationSeconds: 102, speedMultiplier: 10 },
+    });
     assert.equal(verdict.status, "rejected");
     const content = requests[0].body.messages[1].content;
     assert.equal(content.filter(({ type }) => type === "image_url").length, 3);
     assert(content.some(({ text }) => text === "Frame 3 of 3 at t=10.0 s"));
     assert.match(content[0].text, /Video length 10\.2 s\. 3 frames follow/);
+    assert.match(content[0].text, /Unverified client report: timelapse at 10x average speed from 102 s/);
   });
 
   it("returns undefined when the service fails or refuses", async () => {

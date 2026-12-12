@@ -1,11 +1,12 @@
 import { useFocusEffect, useLocalSearchParams } from "expo-router";
-import { useVideoPlayer, VideoView, type VideoSource } from "expo-video";
 import { useCallback, useEffect, useState } from "react";
 import { Image, Text, View, type ImageSourcePropType } from "react-native";
 
 import { Action, Loading, LoadError, Panel, ScreenScroll, Section, useUiStyles } from "@/components/ui";
 import { getGroups, source, userId } from "@/features/api";
-import { Choice, NewTask, ProofForm, useTaskAction } from "@/features/tasks/TaskForms";
+import { Movie } from "@/features/tasks/ProofPlayer";
+import { ProofForm } from "@/features/tasks/ProofForm";
+import { Choice, NewTask, useTaskAction } from "@/features/tasks/TaskForms";
 import { loadTasks, loadScreenshot, review, type Submission } from "@/features/tasks/tasksApi";
 import { useScreenData } from "@/hooks/useScreenData";
 
@@ -17,18 +18,6 @@ function mascotFor(item?: Submission): ImageSourcePropType | undefined {
   if (item.aiStatus === "approved" || item.status === "approved") return pipiOk;
   if (item.aiStatus === "rejected" || item.status === "rejected") return pipiSad;
   return undefined;
-}
-
-function Movie({ media, ready, fail }: { media: VideoSource; ready: () => void; fail: (failed: boolean) => void }) {
-  const player = useVideoPlayer(media);
-  useEffect(() => {
-    const listener = player.addListener("statusChange", ({ status }) => {
-      if (status === "error") fail(true);
-    });
-    return () => listener.remove();
-  }, [player, fail]);
-  const ui = useUiStyles();
-  return <VideoView style={ui.proof} player={player} nativeControls onFirstFrameRender={ready} contentFit="contain" />;
 }
 
 function Verdict({
@@ -182,7 +171,7 @@ function TaskList({ id, select }: { id?: string; select: (id?: string) => void }
         <Loading label="Loading tasks…" />
       </ScreenScroll>
     );
-  if (state.status === "error")
+  if (!state.data)
     return (
       <ScreenScroll>
         <LoadError message="Could not load tasks." retry={refresh} />
@@ -208,6 +197,9 @@ function TaskList({ id, select }: { id?: string; select: (id?: string) => void }
   const done = current.filter((s) => s.status === "approved");
   return (
     <ScreenScroll refreshing={refreshing} onRefresh={refresh}>
+      {state.status === "error" && (
+        <LoadError message="Could not refresh tasks. Showing the last loaded data." retry={refresh} />
+      )}
       {groups.length > 0 && (
         <View style={ui.choices}>
           <Choice label="Solo" selected={!id} onPress={() => select()} />

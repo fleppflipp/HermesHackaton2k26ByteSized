@@ -1,9 +1,10 @@
 import { model, Schema } from "mongoose";
+import { mediaProofTypes } from "../types/social.js";
 import type { TaskProof, TaskSubmission } from "../types/social.js";
 
 const proofSchema = new Schema<TaskProof>(
   {
-    type: { type: String, enum: ["step_count", "video", "screen_recording", "screenshot"], required: true },
+    type: { type: String, enum: ["step_count", ...mediaProofTypes], required: true },
     stepCount: Number,
     fileId: String,
   },
