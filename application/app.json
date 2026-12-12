@@ -21,6 +21,15 @@
     },
     "web": {
       "favicon": "./assets/favicon.png"
-    }
+    },
+    "plugins": [
+      "expo-secure-store",
+      [
+  "react-native-nitro-google-signin",
+  {
+    "iosUrlScheme": "com.googleusercontent.apps.454590376930-placeholder"
+  }
+]
+    ]
   }
 }

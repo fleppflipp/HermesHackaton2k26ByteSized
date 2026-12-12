@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { once } from "node:events";
 import { createServer } from "node:http";
 import { after, before, describe, it } from "node:test";
@@ -10,11 +10,13 @@ import { AppUsageEventModel } from "../src/models/appUsageEvent.model.ts";
 import { GroupModel } from "../src/models/group.model.ts";
 import { TaskSubmissionModel } from "../src/models/taskSubmission.model.ts";
 import { UserModel } from "../src/models/user.model.ts";
+import { SessionModel } from "../src/models/session.model.ts";
 import { createProofReviewer } from "../src/services/proofReviewer.service.ts";
 
 const mongoUri = process.env.TEST_MONGO_URI ?? "mongodb://127.0.0.1:27017";
 const dbName = `hermes_social_test_${randomBytes(8).toString("hex")}`;
 const logger = pino({ level: "silent" });
+const sessions = new Map();
 const steps = (stepCount) => ({ proof: { type: "step_count", stepCount } });
 const png = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACklEQVR4nGNgAAIAAAUAAen63NgAAAAASUVORK5CYII=",
@@ -38,7 +40,7 @@ function client(baseUrl) {
     const response = await fetch(`${baseUrl}/api${path}`, {
       method,
       headers: {
-        ...(actor && { "X-User-Id": actor }),
+        ...(actor && { Authorization: `Bearer ${sessions.get(actor)}` }),
         ...(body !== undefined && { "Content-Type": contentType ?? "application/json" }),
       },
       body: body === undefined || Buffer.isBuffer(body) ? body : JSON.stringify(body),
@@ -61,6 +63,7 @@ describe("social HTTP API", () => {
     await Promise.all([UserModel.init(), GroupModel.init(), TaskSubmissionModel.init(), AppUsageEventModel.init()]);
     server = createServer(
       createApp(logger, {
+        verifyGoogle: async () => undefined,
         reviewer: async (_task, proof) => {
           if (proof.type !== "step_count") return;
           return proof.stepCount >= 10 ? "approved" : "rejected";
@@ -78,8 +81,17 @@ describe("social HTTP API", () => {
     await mongoose.disconnect();
   });
 
-  function addUser(displayName) {
-    return request("/users", { method: "POST", body: { displayName }, status: 201 });
+  async function addUser(displayName) {
+    const user = await UserModel.create({ displayName });
+    const sessionToken = randomBytes(32).toString("base64url");
+    await SessionModel.create({
+      tokenHash: createHash("sha256").update(sessionToken).digest("hex"),
+      userId: user._id,
+      createdAt: new Date(),
+      expiresAt: new Date(Date.now() + 86400000),
+    });
+    sessions.set(user.id, sessionToken);
+    return { id: user.id, displayName };
   }
 
   async function createGroup() {
@@ -104,7 +116,7 @@ describe("social HTTP API", () => {
   it("creates, joins and scopes groups, and stores binary user and group avatars", async () => {
     const { owner, member, outsider, group, path, token } = await createGroup();
     await request("/health");
-    await request("/groups", { status: 400 });
+    await request("/groups", { status: 401 });
     assert.equal((await request(path, { actor: outsider.id, status: 403 })).code, "GROUP_MEMBERSHIP_REQUIRED");
     assert.equal(
       (await request(`${path}/invite`, { actor: outsider.id, method: "POST", status: 403 })).code,
@@ -131,7 +143,7 @@ describe("social HTTP API", () => {
     });
     await request(`${path}/avatar`, { actor: outsider.id, status: 403 });
     assert.deepEqual(await request(`${path}/avatar`, { actor: member.id }), png);
-    assert.deepEqual(await request(`/users/${member.id}/avatar`), png);
+    assert.deepEqual(await request(`/users/${member.id}/avatar`, { actor: owner.id }), png);
     await request("/users/me/avatar", {
       actor: member.id,
       method: "PUT",

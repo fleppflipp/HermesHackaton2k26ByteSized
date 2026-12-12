@@ -25,6 +25,39 @@ Every group configures its settings and rules however it wants.
 
 **Solo mode:** used alone, you can still set your own account-level rules. The AI reviews whether a task was completed and approves or rejects it. In this case rules are set at the account level, not on a group.
 
+## Run the Android app locally
+
+Use JDK 17 ([Expo setup guide](https://docs.expo.dev/get-started/set-up-your-environment/))
+or JDK 21 for local Android builds. JDK 25
+causes the native CMake configuration to fail with
+`WARNING: A restricted method in java.lang.System has been called`.
+
+Set `JAVA_HOME` to your JDK directory and `ANDROID_HOME` to your Android SDK
+directory in `application/.env.local`. Expo loads these project-local settings
+when running the app. For example, on Windows (replace the paths with yours):
+
+```dotenv
+JAVA_HOME="C:/path/to/jdk-21"
+GRADLE_OPTS='-Dorg.gradle.java.home="C:/path/to/jdk-21"'
+ANDROID_HOME="C:/Users/your-name/AppData/Local/Android/Sdk"
+```
+
+With an Android emulator running or a USB-debugging device connected:
+
+```sh
+cd application
+npm ci
+npm run android
+```
+
+`GRADLE_OPTS` pins the Gradle JVM even if the shell already defines `JAVA_HOME`
+for another Java version. Existing shell variables take precedence over Expo's
+`.env.local` values; update the shell too if it already defines `GRADLE_OPTS`.
+
+Keep `.env.local` out of Git. For Android Studio builds or direct Gradle commands,
+also set these environment variables in the launching shell; those tools do not
+load Expo's `.env.local` file.
+
 ## Run the backend locally
 
 Use Node.js 24 and a running MongoDB instance. From the repository root, install the backend dependencies and copy the example environment file.
