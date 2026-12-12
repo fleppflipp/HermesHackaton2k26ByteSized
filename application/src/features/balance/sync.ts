@@ -18,13 +18,13 @@ async function sync() {
   ]);
   const blocked = new Set<string>();
   let usageAvailable = true;
-  let failure: unknown;
+  let failure: Error | undefined;
   // Each scope syncs on its own, so one failing group does not hold back the others.
   for (const id of [solo.id, ...groups.map((g) => g.id)]) {
     try {
       if (!(await syncScope(id, blocked))) usageAvailable = false;
     } catch (error) {
-      failure ??= error;
+      failure ??= error instanceof Error ? error : new Error(String(error));
     }
   }
   if (failure) throw failure;
