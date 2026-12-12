@@ -18,7 +18,7 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.anonymous.hermeshackaton"
+      "package": "com.fuufs.hermeshackaton"
     },
     "web": {
       "favicon": "./assets/favicon.png"
