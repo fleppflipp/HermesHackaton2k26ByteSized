@@ -16,6 +16,7 @@ const taskSnapshotSchema = new Schema<TaskSubmission["taskSnapshot"]>(
     description: { type: String, required: true },
     rewardMinutes: { type: Number, required: true },
     minMemberApprovals: { type: Number, required: true },
+    minSteps: Number,
   },
   { _id: false },
 );
@@ -30,6 +31,8 @@ const taskSubmissionSchema = new Schema<TaskSubmission>({
   proof: { type: proofSchema, required: true },
   taskSnapshot: { type: taskSnapshotSchema, required: true },
   aiStatus: { type: String, enum: reviewStatuses, required: true },
+  aiReason: String,
+  aiConfidence: { type: String, enum: ["low", "medium", "high"] },
   approvedByUserIds: { type: [Schema.Types.ObjectId], required: true },
   status: { type: String, enum: reviewStatuses, required: true },
   attempt: { type: Number, required: true },

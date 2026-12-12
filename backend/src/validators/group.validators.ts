@@ -31,6 +31,7 @@ export const groupTaskSchema = z.strictObject({
     .min(0)
     .max(MAX_GROUP_MEMBERS - 1)
     .default(0),
+  minSteps: z.int().min(1).max(100_000).optional(),
   pendingAppPolicy: z.strictObject({ appIds, effect: ruleEffect }).optional(),
   enabled: z.boolean().default(true),
 });
