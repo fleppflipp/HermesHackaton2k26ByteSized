@@ -3,7 +3,7 @@ import { Switch, Text, View } from "react-native";
 
 import { LocationMap } from "@/components/LocationMap";
 import { LoadError, Loading, Panel, ScreenScroll, Section, useUiStyles } from "@/components/ui";
-import { getGroups, isApiConfigured } from "@/features/api";
+import { getGroups } from "@/features/api";
 import { getGroupLocations, shareLocation, stopSharingLocation } from "@/features/usage/groupUsageApi";
 import { useLocation } from "@/hooks/useLocation";
 import { useScreenData } from "@/hooks/useScreenData";
@@ -19,7 +19,7 @@ async function loadGroupLocations(signal: AbortSignal) {
   return Promise.all(groups.map(async (group) => ({ group, members: await getGroupLocations(group.id, signal) })));
 }
 
-function ConfiguredLocations() {
+export function LocationsScreen() {
   const ui = useUiStyles();
   const styles = modules[useTheme()];
   const [sharing, setSharing] = useState(true);
@@ -116,21 +116,6 @@ function ConfiguredLocations() {
             ))}
           </Section>
         ))}
-    </ScreenScroll>
-  );
-}
-
-export function LocationsScreen() {
-  const ui = useUiStyles();
-  if (isApiConfigured) {
-    return <ConfiguredLocations />;
-  }
-  return (
-    <ScreenScroll>
-      <Panel>
-        <Text style={ui.title}>Group locations</Text>
-        <Text style={ui.meta}>Connect the development API and a test profile to see group locations.</Text>
-      </Panel>
     </ScreenScroll>
   );
 }
