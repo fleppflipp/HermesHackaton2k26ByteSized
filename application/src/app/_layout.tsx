@@ -28,6 +28,12 @@ const destinations = [
     icon: { ios: "checkmark.circle", android: "check_circle", web: "check_circle" },
   },
   {
+    route: "groups",
+    label: "Groups",
+    title: "Groups",
+    icon: { ios: "person.2", android: "group", web: "group" },
+  },
+  {
     route: "statistics",
     label: "Statistics",
     title: "Statistics",

@@ -111,6 +111,27 @@
   color: var(--text);
 }
 
+.buttonSecondary {
+  background-color: var(--background);
+  border-width: var(--stroke);
+  border-color: var(--divider);
+}
+
+.buttonLabelSecondary {
+  color: var(--text);
+}
+
+.buttonDanger {
+  background-color: var(--error);
+}
+
+.tokenBox {
+  padding: var(--space-3);
+  border-width: var(--stroke);
+  border-color: var(--divider);
+  border-radius: var(--radius-control);
+  background-color: var(--background);
+}
 .pressed {
   opacity: var(--pressed-opacity);
 }
